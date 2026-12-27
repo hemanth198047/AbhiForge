@@ -56,3 +56,9 @@ Direct edits can include the first 500 characters of project notes and up to fou
 Open Quality for local lint, file and test counts, credential warnings and simple two-way import checks. It examines the first 300 eligible indexed files. ESLint uses built-in rules without loading repository plugins. The credential detector is heuristic. This is a starting point for human review.
 
 For a static HTML file, select Check layout to capture Chromium views at 390 and 1100 pixels and run axe. Use Prepare design fix to populate an editable local instruction. Review and approve the proposed diff and rerun Check layout. Scripts and external assets are intentionally blocked. This preview does not exercise interactive sites.
+
+## Team and benchmark
+
+In Team, choose Restricted autonomous for a bounded local run. Enter a task, select a role and specify up to three existing eligible project files on separate lines. Qwen plans, proposes each edit, and reviews the results in separate calls. These roles share one model, so use human review before applying changes. No proposal writes files automatically. Run tests after approval.
+
+Run benchmark measures three small tasks per eligible model. It parses answers without executing generated code. The Adaptive profile ranks eligible results by passed checks and then time. These checks measure a narrow sample, not general coding ability.

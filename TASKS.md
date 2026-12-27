@@ -1,1 +1,1 @@
-Phase 6 | controlled multi-role assistance, benchmark and routing evidence, bounded work. Next Windows packaging and release checks. Residual gaps include semantic search, larger files, interactive previews, OS confinement and broader provider support.
+Phase 7 | build Windows installer, verify packaged operation, backup and diagnostics. Do not declare production completion before signed update and install validation. Residual requirements include expanded benchmarks, MCP and skills management, interactive browser tests, semantic search and full isolation.

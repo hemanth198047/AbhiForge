@@ -6,6 +6,7 @@ export type Resources={
  gateway?:{enabled:boolean,status:string,total?:number,available?:number,verifiedAt?:number,entries?:{name:string,available:boolean,context:number}[]}
 }
 const explanation:Record<string,string>={
+ Adaptive:'Use the best passing local benchmark result, breaking ties by time. Without results the selected local model is used.',
  Manual:'Only the selected local model can run.',
  Fallback:'Try the selected model first and another verified local model on a retryable server failure.',
  Quality:'Prefer Qwen Coder for coding work, then Llama if unavailable.',

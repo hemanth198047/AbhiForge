@@ -10,3 +10,4 @@ Phase 2 | Git uses explicit arguments and selected paths with approval. No reset
 Phase 3 scope follows direct Ollama instruction. Zero-cost mode rejects unknown digests and remote models. FreeLLMAPI availability is discovery only. No external quotas consumed, and no paid opt-in mode enabled.
 Phase 4 uses content hashes, deterministic symbol ranking and local exact-response reuse. No external embeddings. Byte counts are not token estimates. Unmatched or stale symbols are excluded.
 Phase 5 | Local static checks and disposable Chromium preview with no remote resources. Design fixes are user-reviewed prompts based on measured findings. No execution of project lint config.
+Phase 6 | Sequential role prompts using pinned Qwen with maximum 5 model calls. No external subagents or automatic writes. Manual and adaptive routing remain user choices.

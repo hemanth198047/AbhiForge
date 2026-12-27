@@ -30,6 +30,8 @@ app.whenReady().then(()=>{
  const {memory,risky}=require('./memory.cjs')
  const index=memory(db,read,directory)
  const usage=inference.ledger(db)
+ const {team,rank,roles}=require('./team.cjs')
+ const workers=team(usage)
  const journal=audit(db)
  let declined=false
  const repo=require('./repository.cjs')
@@ -72,8 +74,8 @@ app.whenReady().then(()=>{
   }
  }
  const models=await installed().catch(()=>[])
- const model=inference.routes(models,state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
- return {...state,notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ const model=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
+ return {...state,roles,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model}){
  const instruction=prompt
@@ -92,7 +94,8 @@ app.whenReady().then(()=>{
  state.status='Interrupted request'
  save()
  state.tokens=null
- const routes=inference.routes(await installed(),model,state.routing)
+ const models=await installed()
+ const routes=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||model,state.routing)
  if(!routes.length)throw Error('Refresh local models')
  const input=prompt+'\nFile '+state.file+'\n'+before
  const result=await index.cached(state.root,routes[0],input,controller.signal,()=>usage.run(state.root,routes,controller.signal,name=>inference.stream(name,input,controller.signal,text=>{if(!win.isDestroyed())win.webContents.send('stream',text)})))
@@ -120,6 +123,29 @@ app.whenReady().then(()=>{
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
+ if(action==='benchmark'||action==='team'){
+  directory(state.root,'')
+  controller=new AbortController()
+  const progress=text=>{if(!win.isDestroyed())win.webContents.send('stream',text)}
+  if(action==='benchmark'){
+   state.benchmarks=await workers.benchmark(state.root,controller.signal,progress)
+   state.benchmarked=Date.now()
+  }else{
+   const input=JSON.parse(value)
+   if(!Array.isArray(input.files)||input.files.some(file=>pending().includes(file)))throw Error('Review existing proposals first')
+   const result=await workers.propose(state.root,input,read,controller.signal,progress)
+   if(!result.changes.length)throw Error('No changes proposed')
+   db.exec('BEGIN')
+   try{
+    for(const c of result.changes)db.prepare('INSERT INTO proposals VALUES(?,?,?,?)').run(state.root,c.file,c.before,c.after)
+    Object.assign(state,result.changes[0],{status:'Review required'})
+    state.messages.push({role:'Principal architect',text:result.plan},{role:input.role,text:result.changes.map(c=>c.file).join(', ')},{role:'Code reviewer',text:result.review})
+    save()
+    db.exec('COMMIT')
+   }catch(err){db.exec('ROLLBACK');throw err}
+  }
+  save()
+ }
  if(action==='quality'||action==='preview'){
   directory(state.root,'')
   const checker=require('./quality.cjs')
@@ -138,7 +164,7 @@ app.whenReady().then(()=>{
  }
  if(['resources','route','load','unload'].includes(action)){
   if(action==='route'){
-   if(!state.root||!['Manual','Fallback','Quality','Fast'].includes(value))throw Error('Unknown routing profile')
+   if(!state.root||!['Manual','Fallback','Quality','Fast','Adaptive'].includes(value))throw Error('Unknown routing profile')
    state.routing=value
    save()
   }

@@ -1,7 +1,7 @@
 const path=require('node:path')
 const {execFile}=require('node:child_process')
 const levels=['Read only','Workspace edit','Approved commands','Restricted autonomous']
-const actions=['quality','preview','index','notes','resources','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const actions=['benchmark','team','quality','preview','index','notes','resources','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
 const commands=new Map([
  ['node --version',[process.execPath,['--version']]],
  ['node --test',[process.execPath,['--test']]],
@@ -16,7 +16,7 @@ function allowed(permission,action){
  if(!actions.includes(action))return false
  if(['apply','restore','manual'].includes(action))return level>=1
  if(['load','unload','git','stage','commit','terminal','test'].includes(action))return level>=2
- if(action==='propose')return level===3
+ if(action==='propose'||action==='team')return level===3
  return true
 }
 function audit(db){
