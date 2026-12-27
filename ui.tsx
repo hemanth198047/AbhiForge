@@ -2,7 +2,7 @@
 import {createRoot} from 'react-dom/client'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State={root?:string,files:string[],file?:string,before?:string,after?:string,model?:string,gateway?:number,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State={root?:string,files:string[],file?:string,before?:string,after?:string,model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:string)=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
@@ -22,7 +22,9 @@ function App(){
  <h2>Project files</h2>
  <small>Top level · UTF-8 · up to 6 KB</small>
  <nav>{s.files.map(f=><button key={f} aria-pressed={s.file===f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</nav>
- <footer><b>Zero cost · Local only</b><p>FreeLLMAPI · {s.gateway===401?'Key required':s.gateway?'Unverified':'Offline'}</p>
+ <footer><b>Zero cost · Local only</b><div className="gateway">FreeLLMAPI · {s.gateway?.status}
+ {s.gateway?.total!==undefined&&<div>{s.gateway.available} of {s.gateway.total} available<br/>Cloud inference disabled</div>}
+ <button disabled={!!busy} onClick={()=>run(s.gateway?.enabled?'disconnect':'connect')}>{s.gateway?.enabled?'Disconnect':'Connect FreeLLMAPI'}</button></div>
  <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
  <button disabled={!s.root||!!busy} onClick={()=>run('test')}>Run tests</button></header>
@@ -42,6 +44,3 @@ function App(){
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-
-
-

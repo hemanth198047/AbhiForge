@@ -25,3 +25,4 @@ https://github.com/xtermjs/xterm.js|MIT|Planned terminal renderer with gated com
 https://github.com/nextlevelbuilder/ui-ux-pro-max-skill|MIT|Defer skill scripts until audited
 https://github.com/anthropics/skills|varies|Review individual design skill terms before import
 https://github.com/modelcontextprotocol/servers|mixed|Defer server subprocesses until permissions
+FreeLLMAPI integration update | Authenticated loopback catalog selected. Desktop SQLite schema dependency. Gateway inference deferred until routing and cost are verified.

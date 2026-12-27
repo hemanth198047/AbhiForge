@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog}=require('electron')
+﻿const {app,BrowserWindow,ipcMain,dialog}=require('electron')
 const fs=require('node:fs'), path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
 const {execFile}=require('node:child_process')
@@ -9,10 +9,7 @@ async function installed(){
  const r=await fetch(endpoint+'tags',{...options,signal:AbortSignal.timeout(3000)})
  return (await r.json()).models.some(m=>m.name===model && m.digest===digest && !m.remote_host)
 }
-async function gateway(){
- try{return (await fetch('http://127.0.0.1:31415/v1/models',{...options,signal:AbortSignal.timeout(2500)})).status}
- catch{return 0}
-}
+const {catalog}=require('./gateway.cjs')
 function read(root,file){
  if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java)$/.test(file)) throw Error('Unsupported file')
  const p=path.join(root,file), stat=fs.lstatSync(p)
@@ -31,11 +28,14 @@ app.whenReady().then(()=>{
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.webContents.session.setPermissionRequestHandler((a,b,cb)=>cb(false))
+ db.exec('CREATE TABLE IF NOT EXISTS preferences(name TEXT PRIMARY KEY)')
+ let connected=!!db.prepare("SELECT 1 FROM preferences WHERE name='gateway'").get()
+ let gateway={status:'Disconnected'}
  let busy=false, controller
  async function view(){
  const files=[]
  try{for(const name of fs.readdirSync(state.root)){try{read(state.root,name);files.push(name)}catch{}}}catch{}
- return {...state,files,model:await installed().catch(()=>false)?model:'',gateway:await gateway()}
+ return {...state,files,model:await installed().catch(()=>false)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate(prompt){
  if(!state.file||typeof prompt!=='string'||!prompt.trim()||prompt.length>1000||!await installed()) throw Error('Check model and instruction')
@@ -78,6 +78,16 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  try{
+ if(action==='connect'&&!connected&&await approve('Connect to FreeLLMAPI?', 'Read the unified key from the installed FreeLLMAPI desktop database for catalog checks on 127.0.0.1:31415, including on startup. No prompts or files will be sent.')){
+  db.exec("INSERT OR IGNORE INTO preferences VALUES ('gateway')")
+  connected=true
+ }
+ if(action==='disconnect'){
+  db.exec("DELETE FROM preferences WHERE name='gateway'")
+  connected=false
+  gateway={status:'Disconnected'}
+ }
+ if(connected&&['connect','refresh'].includes(action))gateway=await catalog()
  if(action==='open'){
  const result=await dialog.showOpenDialog(win,{properties:['openDirectory']})
  if(!result.canceled){
@@ -113,4 +123,3 @@ app.whenReady().then(()=>{
  win.loadFile('index.html')
 })
 app.on('window-all-closed',()=>app.quit())
-

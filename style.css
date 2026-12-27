@@ -17,3 +17,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Consolas,monospac
 @media(prefers-color-scheme:dark){body,button,select,form{background:#162034;color:#f2f6ff}aside,pre{background:#202d45}small,footer,[role=status],label,h2,footer b{color:#bed1f4}}
 
 
+.gateway{margin:8px 0}.gateway button{margin-top:6px}@media(max-width:710px){aside{overflow:auto}footer{max-height:88px;overflow:auto}.gateway{margin:0}}
