@@ -44,3 +44,9 @@ Terminal output streams during commands. Activity displays 100 events and retain
 ## Models and usage
 
 Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog. Load and Unload require approval and affect shared Ollama residency. Only the two pinned local digests are eligible. Manual stays on one model. Fallback can try a second verified local model once after a retryable error. Quality prefers Qwen and Fast prefers Llama. The usage summary covers direct generation only. Unknown provider quotas are ineligible. No cloud keys or external inference are required.
+
+## Memory
+
+Memory indexes up to 5,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
+
+Direct edits can include the first 500 characters of project notes and up to four matching file outlines. File hashes are rechecked before use. Exact replies can be reused for one hour with matching project, model, prompt, source and supplied context. At most 50 replies remain in local storage. Cached edits require the same review and approval.

@@ -4,12 +4,13 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
  const [busy,wait]=useState(''),[error,warn]=useState(''),[draft,edit]=useState(''),[output,show]=useState('')
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
+ const [notes,note]=useState(''),[query,search]=useState('')
  const [message,setMessage]=useState('')
  const level=s.levels?.indexOf(s.permission||'')??0
  const end=useRef<HTMLDivElement>(null)
@@ -18,6 +19,7 @@ function App(){
  if(dirty&&a!=='manual'){warn('Review or reset the draft first.');return}
  wait(a);warn('');show('')
  try{const next=await forge.run(a,v);set(next)
+ if(a==='index'||a==='notes')note(next.notes||'')
  if(['manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
  if(a==='propose')edit('')
  if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
@@ -44,13 +46,23 @@ function App(){
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Memory','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
  {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Memory'&&<article>
+ <header><h2>Project memory</h2><button disabled={!!busy} onClick={()=>run('index')}>Reindex</button></header>
+ <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
+ <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
+ <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
+ {s.memoryView&&<><p>{s.memoryView.files.length} indexed · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 5,000 entries'}</p>
+ <input placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
+ {s.memoryView.files.filter(r=>(r.file+' '+r.outline).toLowerCase().includes(query.toLowerCase())).slice(0,100).map(r=><div className="event" key={r.file}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}</button><div>{r.outline}</div></div>)}</>}
+ {s.context&&<p>Last direct edit · {s.context.length} related outlines · {s.cachedTokens||0} tokens reused from cache · {s.excludedBytes} bytes of other source files excluded</p>}
+ </article>}
  {panel==='Models'&&<Hub s={s} busy={!!busy} run={run} level={level}/>}
  {panel==='Git'&&<article>
  <header><h2>Working tree</h2><button disabled={!!busy||level<2} onClick={()=>run('git')}>Refresh Git</button></header>

@@ -30,6 +30,12 @@ async function check(){
   await page.getByText(/of [0-9]+ available/).waitFor()
  }
  await click('Open project')
+ await click('Memory')
+ await page.getByLabel('Project notes').fill('Preserve named exports')
+ await click('Save notes')
+ await page.getByText(/0 updated/).waitFor()
+ await page.getByLabel('Find files or symbols').fill('value')
+ await page.getByRole('button',{name:'src/nested.ts'}).waitFor()
  await click('Models')
  await page.getByText('Free AI Resource Hub').waitFor()
  await page.getByLabel('Generation routing').selectOption('Fast')
@@ -177,6 +183,10 @@ async function check(){
  await launch()
  await page.locator('[role=status]').filter({hasText:'Tests passed'}).waitFor()
  await page.getByText(/Fix addition/).waitFor()
+ await click('Memory')
+ await page.getByText(/indexed/).waitFor()
+ assert.equal(await page.getByLabel('Project notes').inputValue(),'Preserve named exports')
+ await click('Chat')
  assert.equal(await page.getByLabel('Project permission').inputValue(),'Restricted autonomous')
  assert.equal(await page.getByLabel('Local model').inputValue(),'qwen2.5-coder:14b')
  if(process.argv.includes('--gateway')){

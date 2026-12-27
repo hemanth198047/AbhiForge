@@ -1,1 +1,1 @@
-Local inference milestone verified after phase-2 a5ec74d. Keep direct Ollama and unchanged FreeLLMAPI. Cloud features remain disabled. User master stays local.
+Phase 4 local memory and indexing milestone after phase-3 43bc145. Direct Ollama only. Registered pending tasks are in TASKS. Local master prompt preserved.

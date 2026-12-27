@@ -29,3 +29,4 @@ FreeLLMAPI integration update | Authenticated loopback catalog selected. Desktop
 OpenCode npm metadata | opencode-ai and @opencode-ai/sdk 1.19.6 MIT. Windows x64 package 213026323 bytes unpacked. Runtime isolation still pending.
 Selected opencode-windows-x64 1.19.6 for read-only CLI review. Upstream tag v1.19.6 at f4e363c8295fa90a03dddc451882fffe8fbce357. Lockfile pins npm integrity. Separate CLI home and no external provider configuration. No OS sandbox guarantee.
 Monaco 0.58.0 and xterm 6.0.0 with fit addon 0.11.0 selected for local editing and terminal output. DOMPurify override 3.5.2 addresses transitive advisories. Built assets stay local. No unrestricted shell or remote language services.
+https://github.com/babel/babel | MIT | @babel/parser for JS and TS outlines without running project code. https://github.com/kaelzhang/node-ignore | MIT | Git ignore matching. Runtime versions pinned in package-lock.

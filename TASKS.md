@@ -1,1 +1,1 @@
-Next local memory, repository indexing and token efficiency. Later quality, bounded orchestration and Windows release. Global cloud-provider onboarding and quota validation remain out of active scope per direct Ollama choice.
+Next quality studio, browser validation, local security analysis and design guidance. Then bounded orchestration and Windows packaging. Remaining breadth includes semantic retrieval, large repositories, OS isolation and full release acceptance.
