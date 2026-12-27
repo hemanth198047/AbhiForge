@@ -30,6 +30,15 @@ async function check(){
   await page.getByText(/of [0-9]+ available/).waitFor()
  }
  await click('Open project')
+ await click('Models')
+ await page.getByText('Free AI Resource Hub').waitFor()
+ await page.getByLabel('Generation routing').selectOption('Fast')
+ await page.getByText(/Prefer smaller Llama/).waitFor()
+ await page.getByLabel('Generation routing').selectOption('Quality')
+ await page.getByText(/Prefer Qwen Coder/).waitFor()
+ if(process.argv.includes('--gateway'))await page.getByLabel('Search catalog').fill('qwen')
+ await page.screenshot({path:path.join(dir,'models.png')})
+ await click('Chat')
  await click('src/')
  await click('nested.ts')
  await page.getByText('export const value = 42').waitFor()
@@ -175,6 +184,9 @@ async function check(){
   await click('Disconnect')
   await page.getByText(/FreeLLMAPI .*Disconnected/).waitFor()
  }
+ await click('Models')
+ await page.getByText(/ms average/).first().waitFor()
+ await click('Chat')
  console.log('Restart passed',dir)
  for(const width of [1150,390]){
  await page.setViewportSize({width,height:800})

@@ -1,9 +1,10 @@
+import {Hub,type Resources} from './resources'
 import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State={pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
@@ -43,13 +44,14 @@ function App(){
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
  {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Models'&&<Hub s={s} busy={!!busy} run={run} level={level}/>}
  {panel==='Git'&&<article>
  <header><h2>Working tree</h2><button disabled={!!busy||level<2} onClick={()=>run('git')}>Refresh Git</button></header>
  {s.git&&<><pre>{s.git.status}</pre>

@@ -40,3 +40,7 @@ Use npm.cmd test -- --controls for the shorter desktop controls suite. Use node 
 Open the repository root with Approved commands permission. Git shows recent commits and the selected file’s staged and unstaged changes. Staging and local commits require approval. A commit is refused when another file is staged or the selected file has further changes. Git hooks and filters can run, so use trusted projects. There is no automatic push. Reviewed drafts remain in Pending edits across file switches and restarts. Approval applies to one file at a time.
 
 Terminal output streams during commands. Activity displays 100 events and retains 1,000 per project. Closing a modified editor asks before discarding unsaved text.
+
+## Models and usage
+
+Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog. Load and Unload require approval and affect shared Ollama residency. Only the two pinned local digests are eligible. Manual stays on one model. Fallback can try a second verified local model once after a retryable error. Quality prefers Qwen and Fast prefers Llama. The usage summary covers direct generation only. Unknown provider quotas are ineligible. No cloud keys or external inference are required.

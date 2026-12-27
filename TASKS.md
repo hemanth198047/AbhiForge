@@ -1,1 +1,1 @@
-Phase 3 | model discovery, resource accounting, routing and failure recovery. Continue to memory, quality, bounded orchestration and Windows release. Remaining hardening includes OS isolation, file races, larger files, and acceptance testing.
+Next local memory, repository indexing and token efficiency. Later quality, bounded orchestration and Windows release. Global cloud-provider onboarding and quota validation remain out of active scope per direct Ollama choice.

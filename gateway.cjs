@@ -34,7 +34,7 @@ async function catalog(){
   if(!response.ok)return {status:'HTTP '+response.status}
   const {data}=await response.json()
   if(!Array.isArray(data))throw Error()
-  return {status:'Connected',total:data.length,available:data.filter(m=>m.available===true).length}
+  return {status:'Connected',verifiedAt:Date.now(),entries:data.slice(0,1500).map(m=>({name:String(m.id).slice(0,100),available:m.available===true,context:Number(m.context_length)||0})),total:data.length,available:data.filter(m=>m.available===true).length}
  }catch{return {status:'Connection failed'}}
 }
 module.exports={catalog}

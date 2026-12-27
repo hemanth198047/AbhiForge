@@ -1,0 +1,27 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {DatabaseSync}=require('node:sqlite')
+const {eligible,routes,ledger,installed,load}=require('./inference.cjs')
+const models=['qwen2.5-coder:14b','llama3.2:1b']
+test('unknown, remote, unpinned and paid routes never dispatch',async()=>{
+ for(const name of ['auto','paid','unknown','free-router'])assert.throws(()=>routes(models,name,'Quality'))
+ assert.equal(eligible({name:models[0],digest:'wrong'}),false)
+ assert.equal(eligible({name:models[1],digest:'baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878',remote_host:'remote'}),false)
+ assert.deepEqual(routes([...models,'unknown'],models[0],'Fast'),models.slice().reverse())
+ assert.deepEqual(routes([models[1]],models[0],'Manual'),[])
+ assert.deepEqual(routes([models[1]],models[0],'Fallback'),[models[1]])
+ await assert.rejects(load('auto',true),/Ineligible/)
+})
+test('bounded retry and cancellation with injected first route failure',async()=>{
+ const db=new DatabaseSync(':memory:'),stats=ledger(db),abort=new AbortController()
+ const result=await stats.run('demo',models,abort.signal,async m=>{
+  if(m===models[0])throw Object.assign(Error('offline'),{retryable:true})
+  return {input:7,output:5}
+ })
+ assert.equal(result.model,models[1])
+ assert.equal(stats.summary('demo').length,2)
+ assert.equal(stats.summary('other').length,0)
+ abort.abort()
+ await assert.rejects(stats.run('demo',models,abort.signal,()=>assert.fail()),/abort/i)
+ db.close()
+})
