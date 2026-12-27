@@ -14,9 +14,21 @@ async function installed(){
  return [...pins.keys()].filter(name=>models.some(m=>m.name===name&&m.digest===pins.get(name)&&!m.remote_host&&!m.remote_model))
 }
 const {catalog}=require('./gateway.cjs')
+function directory(root,relative){
+ if(typeof relative!=='string'||!root||fs.realpathSync.native(root)!==root)throw Error('Invalid project')
+ let current=root
+ for(const segment of relative?relative.split('/'):[]){
+  if(!/^[\w -][\w .-]*$/.test(segment)||/[. ]$/.test(segment)||/^(node_modules|vendor|dist|target|build|coverage|__pycache__)$/i.test(segment))throw Error('Unsupported folder')
+  current=path.join(current,segment)
+  if(!fs.lstatSync(current).isDirectory()||fs.realpathSync.native(current)!==current)throw Error('Unsafe folder')
+ }
+ return current
+}
 function read(root,file){
- if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java)$/.test(file)) throw Error('Unsupported file')
- const p=path.join(root,file), stat=fs.lstatSync(p)
+ if(typeof file!=='string'||file.includes('..')||file.startsWith('/'))throw Error('Unsupported file')
+ const parts=file.split('/'),name=parts.pop()
+ if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java)$/.test(name)) throw Error('Unsupported file')
+ const p=path.join(directory(root,parts.join('/')),name), stat=fs.lstatSync(p)
  if(!stat.isFile()||stat.nlink!==1||fs.realpathSync.native(p)!==p||stat.size>6000) throw Error('Unsafe or oversized file')
  const b=fs.readFileSync(p)
  if(!require('node:buffer').isUtf8(b)||b.includes(0)) throw Error('Expected UTF-8')
@@ -24,6 +36,7 @@ function read(root,file){
 }
 app.whenReady().then(()=>{
  const db=new DatabaseSync(path.join(app.getPath('userData'),'sessions.sqlite'))
+ const history=require('./checkpoints.cjs').checkpoints(db,read)
  db.exec('CREATE TABLE IF NOT EXISTS sessions(root TEXT PRIMARY KEY, data TEXT)')
  let state=JSON.parse(db.prepare('SELECT data FROM sessions ORDER BY rowid DESC LIMIT 1').get()?.data||'{"messages":[]}')
  function save(){db.prepare('INSERT OR REPLACE INTO sessions VALUES(?,?)').run(state.root,JSON.stringify({...state,messages:state.messages.map(m=>m.role.startsWith("Tests ")?{role:m.role,text:"Output available only during the original run."}:m)}))}
@@ -37,11 +50,22 @@ app.whenReady().then(()=>{
  let gateway={status:'Disconnected'}
  let busy=false, controller
  async function view(){
- const files=[]
- try{for(const name of fs.readdirSync(state.root)){try{read(state.root,name);files.push(name)}catch{}}}catch{}
+ const files=[],folders=[]
+ let folder=state.folder||''
+ if(state.root&&fs.existsSync(state.root)&&fs.realpathSync.native(state.root)===state.root){
+  try{directory(state.root,folder)}catch{folder=''}
+  const base=directory(state.root,folder)
+  for(const entry of fs.readdirSync(base,{withFileTypes:true})){
+   const relative=folder?folder+'/'+entry.name:entry.name
+   try{
+    if(entry.isDirectory()){directory(state.root,relative);folders.push(entry.name)}
+    else if(entry.isFile()){read(state.root,relative);files.push(entry.name)}
+   }catch{}
+  }
+ }
  const models=await installed().catch(()=>[])
  const model=state.selected||models[0]
- return {...state,files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model}){
  controller=new AbortController()
@@ -104,6 +128,11 @@ app.whenReady().then(()=>{
  state=JSON.parse(db.prepare('SELECT data FROM sessions WHERE root=?').get(root)?.data||'null')||{root,messages:[]}
  save()
  }}
+ if(action==='folder'){
+  directory(state.root,value)
+  state.folder=value
+  save()
+ }
  if(action==='read'){
  const before=read(state.root,value)
  Object.assign(state,{file:value,before,after:null,status:'Ready'})
@@ -128,15 +157,17 @@ app.whenReady().then(()=>{
   }
  }
  if(action==='apply'&&state.after&&await approve('Replace '+state.file+' with the reviewed version?',state.root)){
- const p=path.join(state.root,state.file)
- if(read(state.root,state.file)!==state.before)throw Error('Changed on disk. Reopen file.')
- const temp=p+'.'+require('node:crypto').randomUUID()+'.tmp'
- fs.writeFileSync(temp,state.after,{flag:'wx'})
- fs.renameSync(temp,p)
+ history.apply(state)
  Object.assign(state,{before:state.after,after:null,status:'Applied'})
  save()
  }
+ if(action==='restore'&&state.file&&!state.after&&await approve('Restore the previous contents of '+state.file+'?',state.root)){
+  state.before=history.restore(state,value)
+  state.status='Checkpoint restored'
+  save()
+ }
  if(action==='test'&&state.root&&await approve('Run node --test with your account permissions?',state.root+'\nOnly approve trusted projects. Tests can run arbitrary code.')){
+ directory(state.root,'')
  const result=await new Promise(resolve=>execFile(process.execPath,['--test'],{cwd:state.root,env:{ELECTRON_RUN_AS_NODE:'1',SystemRoot:process.env.SystemRoot},timeout:30000,windowsHide:true},(err,out,stderr)=>resolve({ok:!err,text:(out+stderr).slice(-3000)})))
  state.status=result.ok?'Tests passed':'Tests failed'
  state.messages.push({role:state.status,text:result.text})

@@ -1,1 +1,1 @@
-Phase 2 | Implement approved edit recovery and Git checkpoints, then isolated OpenCode integration, permissions, explorer, Monaco and terminal. Keep all inference directly on Ollama. No FreeLLMAPI configuration changes.
+Phase 2 next | isolate OpenCode from user credentials, config and network providers. Verify local-only tool permissions before executing edits. Pending Monaco, terminal, Git operations, audit trail, checkpoint retention and stronger concurrent-write protection.

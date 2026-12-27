@@ -3,6 +3,13 @@ const dir=fs.mkdtempSync(path.resolve('.evidence-')),file=path.join(dir,'sum.cjs
 require('node:child_process').execFileSync('git',['init','--quiet',dir])
 const original='module.exports = (a,b) => a - b\n'
 fs.writeFileSync(file,original)
+fs.mkdirSync(path.join(dir,'src'))
+fs.writeFileSync(path.join(dir,'src','nested.ts'),'export const value = 42')
+fs.mkdirSync(path.join(dir,'node_modules'))
+const git=(...args)=>require('node:child_process').execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim()
+git('add','sum.cjs')
+git('-c','user.name=Demo','-c','user.email=demo@example.invalid','-c','commit.gpgsign=false','commit','-qm','Fixture')
+const head=git('rev-parse','HEAD')
 fs.writeFileSync(path.join(dir,'sum.test.cjs'),"require('node:assert').equal(require('./sum.cjs')(3,2),5)")
 let app,page
 async function launch(){
@@ -23,9 +30,15 @@ async function check(){
   await page.getByText(/of [0-9]+ available/).waitFor()
  }
  await click('Open project')
+ await click('src/')
+ await click('nested.ts')
+ await page.getByText('export const value = 42').waitFor()
+ await click('↑ src')
  await click('sum.cjs')
  await page.getByRole('button',{name:'Run tests',disabled:false}).waitFor()
  await assert.rejects(page.evaluate(()=>window.forge.run('read','../main.cjs')),/Unsupported file/)
+ await assert.rejects(page.evaluate(()=>window.forge.run('folder','node_modules')),/Unsupported folder/)
+ await assert.rejects(page.evaluate(()=>window.forge.run('folder','.git')),/Unsupported folder/)
  await click('Run tests')
  await page.locator('[role=status]').filter({hasText:'Tests failed'}).waitFor()
  console.log('Baseline failure')
@@ -86,5 +99,18 @@ async function check(){
  console.log(width,issues)
  assert.deepEqual(issues,[])
  }
+ await page.getByText('Checkpoint · '+head.slice(0,8)).click()
+ const fixed=fs.readFileSync(file,'utf8')
+ fs.appendFileSync(file,'// later work')
+ await click('Restore checkpoint')
+ await page.getByText(/Changed on disk/).waitFor()
+ assert.equal(fs.readFileSync(file,'utf8'),fixed+'// later work')
+ fs.writeFileSync(file,fixed)
+ await click('Restore checkpoint')
+ await page.getByRole('status').filter({hasText:'Checkpoint restored'}).waitFor()
+ assert.equal(fs.readFileSync(file,'utf8'),original)
+ assert.equal(git('rev-parse','HEAD'),head)
+ assert.equal(git('diff','--cached','--name-only'),'')
+ console.log('Checkpoint recovery passed')
 }
 check().catch(async e=>{console.error(e.message,await page?.locator('[role=status]').textContent({timeout:1000}).catch(()=>''));process.exitCode=1}).finally(()=>app?.close())

@@ -1,1 +1,1 @@
-Phase 1 complete with direct Ollama per user decision. FreeLLMAPI unchanged, authenticated catalog only. Phase 2 active. Resume at TASKS.md. User MASTER_PROMPT.md remains local.
+Phase 1 tagged and pushed 697a7d5. Phase 2 in progress. Nested explorer and SQLite edit recovery verified. User chose direct Ollama. Keep FreeLLMAPI unchanged and catalog-only. MASTER_PROMPT.md remains local.

@@ -3,3 +3,4 @@ Use Electron + React/TS with sandboxed preload and main-process SQLite. Node sup
 Pin installed Qwen 14B Q4_K_M by digest after 100% GPU load and real fix. Restrict edits to single small UTF-8 root files. Disable gateway inference pending verified upstream eligibility. SQLite stores local source and history, omits raw test logs on disk.
 Use installed unified key in memory from read-only FreeLLMAPI settings after listener verification. Persist consent only. No provider keys queried. No local custom 127.0.0.1:11434 route found. Catalog availability does not establish cost.
 User chose direct Ollama and unchanged FreeLLMAPI. Per-project model selection restricted to pinned local Qwen Coder 14B and Llama 3.2 1B. No silent fallback.
+Local snapshots store before and after plus Git HEAD when detected. No writes to Git index or refs. Git lookup assumes standard Windows installation and falls back to local content checks when unavailable.

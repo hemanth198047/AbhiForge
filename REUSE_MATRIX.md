@@ -26,3 +26,4 @@ https://github.com/nextlevelbuilder/ui-ux-pro-max-skill|MIT|Defer skill scripts 
 https://github.com/anthropics/skills|varies|Review individual design skill terms before import
 https://github.com/modelcontextprotocol/servers|mixed|Defer server subprocesses until permissions
 FreeLLMAPI integration update | Authenticated loopback catalog selected. Desktop SQLite schema dependency. Gateway inference deferred until routing and cost are verified.
+OpenCode npm metadata | opencode-ai and @opencode-ai/sdk 1.19.6 MIT. Windows x64 package 213026323 bytes unpacked. Runtime isolation still pending.
