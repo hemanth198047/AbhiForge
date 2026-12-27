@@ -17,3 +17,7 @@ Select Qwen Coder 14B or Llama 3.2 1B after opening a project. The full acceptan
 ## Edit recovery
 
 After applying a change, expand Checkpoint to review the reverse diff. Restore checkpoint requires approval and refuses changed content or a different detected Git HEAD. Snapshots persist in the local SQLite database. Recovery covers the most recent edit to that file. Git history and staging stay untouched. Run node --test checkpoints.test.cjs for the recovery suite.
+
+## OpenCode review
+
+On Windows x64, choose Qwen Coder and select Review with OpenCode to inspect the current file. The CLI runs in a temporary working directory with separate app data, a restricted environment, the local Ollama provider and tools denied. This is configuration isolation, not an OS sandbox. Use trusted, non-sensitive demo projects. Review does not apply edits.

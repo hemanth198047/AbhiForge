@@ -27,3 +27,4 @@ https://github.com/anthropics/skills|varies|Review individual design skill terms
 https://github.com/modelcontextprotocol/servers|mixed|Defer server subprocesses until permissions
 FreeLLMAPI integration update | Authenticated loopback catalog selected. Desktop SQLite schema dependency. Gateway inference deferred until routing and cost are verified.
 OpenCode npm metadata | opencode-ai and @opencode-ai/sdk 1.19.6 MIT. Windows x64 package 213026323 bytes unpacked. Runtime isolation still pending.
+Selected opencode-windows-x64 1.19.6 for read-only CLI review. Upstream tag v1.19.6 at f4e363c8295fa90a03dddc451882fffe8fbce357. Lockfile pins npm integrity. Separate CLI home and no external provider configuration. No OS sandbox guarantee.

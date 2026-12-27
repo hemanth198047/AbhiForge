@@ -4,3 +4,4 @@ Pin installed Qwen 14B Q4_K_M by digest after 100% GPU load and real fix. Restri
 Use installed unified key in memory from read-only FreeLLMAPI settings after listener verification. Persist consent only. No provider keys queried. No local custom 127.0.0.1:11434 route found. Catalog availability does not establish cost.
 User chose direct Ollama and unchanged FreeLLMAPI. Per-project model selection restricted to pinned local Qwen Coder 14B and Llama 3.2 1B. No silent fallback.
 Local snapshots store before and after plus Git HEAD when detected. No writes to Git index or refs. Git lookup assumes standard Windows installation and falls back to local content checks when unavailable.
+Use pinned Windows OpenCode CLI in pure mode for review only. Supply source on stdin, deny all tools and limit to local Qwen. Keep edits in the reviewed application workflow pending stronger process isolation.

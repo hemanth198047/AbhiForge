@@ -31,6 +31,7 @@ function App(){
  <button disabled={!!busy} onClick={()=>run(s.gateway?.enabled?'disconnect':'connect')}>{s.gateway?.enabled?'Disconnect':'Connect FreeLLMAPI'}</button></div>
  <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
+ <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy} onClick={()=>run('test')}>Run tests</button></header>
  <article>
  {!s.file?<><h2 className="welcome">{s.root?'Choose a source file':'Open a project to begin'}</h2><p>Review a local edit, apply it with approval, then run Node tests.</p></>:<details open={!s.messages.length}><summary>Source · {s.file}</summary><pre>{s.before}</pre></details>}
@@ -53,7 +54,7 @@ function App(){
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
- {busy==='generate'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form>
+ {busy==='generate'||busy==='review'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form>
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

@@ -1,1 +1,1 @@
-Phase 2 next | isolate OpenCode from user credentials, config and network providers. Verify local-only tool permissions before executing edits. Pending Monaco, terminal, Git operations, audit trail, checkpoint retention and stronger concurrent-write protection.
+Phase 2 | Review CLI isolation before enabling autonomous tools. Implement scoped permissions, audit records, Monaco, terminal and broader Git operations. Check concurrent writes and snapshot retention. Keep FreeLLMAPI unchanged and inference on direct Ollama.

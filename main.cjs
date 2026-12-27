@@ -148,6 +148,18 @@ app.whenReady().then(()=>{
   state.status='Proposal discarded'
   save()
  }
+ if(action==='review'){
+  const reviewer='qwen2.5-coder:14b'
+  if(!state.file||state.after||!(await installed()).includes(reviewer))throw Error('OpenCode needs local Qwen and a source file without pending edits')
+  const source=read(state.root,state.file)
+  if(source!==state.before)throw Error('Source changed. Reopen file.')
+  controller=new AbortController()
+  const text=await require('./engine.cjs').review(source,controller.signal)
+  if(read(state.root,state.file)!==source)throw Error('Source changed during review')
+  state.messages.push({role:'OpenCode review · '+state.file,text})
+  state.status='Review complete'
+  save()
+ }
  if(action==='generate'){
   try{await generate(value)}
   catch(err){
