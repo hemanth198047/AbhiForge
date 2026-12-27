@@ -1,1 +1,1 @@
-Next quality studio, browser validation, local security analysis and design guidance. Then bounded orchestration and Windows packaging. Remaining breadth includes semantic retrieval, large repositories, OS isolation and full release acceptance.
+Phase 6 | controlled multi-role assistance, benchmark and routing evidence, bounded work. Next Windows packaging and release checks. Residual gaps include semantic search, larger files, interactive previews, OS confinement and broader provider support.

@@ -34,7 +34,7 @@ function memory(db,read,directory){
  async function scan(root){
   const start=Date.now(),prior=new Map(rows(root).map(row=>[row.file,row]))
   const queue=[['',[]]],fresh=[]
-  let visited=0,changed=0
+  let visited=0,changed=0,withheld=0
   while(queue.length&&visited<5000){
    const [rel,parents]=queue.shift()
    let base
@@ -57,7 +57,7 @@ function memory(db,read,directory){
     if(!entry.isFile()||/\.min\./.test(name))continue
     let source
     try{source=read(root,relative)}catch{continue}
-    if(risky(source))continue
+    if(risky(source)){withheld++;continue}
     const stamp=hash(source)
     if(prior.get(relative)?.stamp!==stamp){
      fresh.push([root,relative,stamp,outline(relative,source),Buffer.byteLength(source)])
@@ -72,7 +72,7 @@ function memory(db,read,directory){
    for(const file of prior.keys())remove.run(root,file)
    db.exec('COMMIT')
   }catch(err){db.exec('ROLLBACK');throw err}
-  return {changed,removed:prior.size,limited:visited>=5000,ms:Date.now()-start}
+  return {changed,withheld,removed:prior.size,limited:visited>=5000,ms:Date.now()-start}
  }
  function context(root,file,prompt){
   const list=rows(root),words=Array.from(new Set(prompt.toLowerCase().match(/[a-z_]\w{3,}/g)||[]))

@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {quality?:{types:Record<string,number>,withheld:number,tests:number,linted:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
@@ -46,13 +46,29 @@ function App(){
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Memory','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Memory','Quality','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
  {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Quality'&&<article>
+ <header><h2>Quality studio</h2><button disabled={!!busy} onClick={()=>run('quality')}>Scan project</button></header>
+ {s.quality&&<><p>{s.quality.linted} JavaScript files linted · {s.quality.tests} test files · {s.quality.withheld} possible secrets withheld</p>
+ <p>First 300 indexed files · {Object.entries(s.quality.types).map(([k,v])=>k+' '+v).join(' · ')}</p>
+ <h2>{s.quality.count} findings</h2>
+ {s.quality.issues.map((item,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',item.file)}>{item.file}</button><div>{item.line}</div><div>{item.rule}</div></div>)}</>}
+ <h2>Static HTML preview</h2><p>Select an HTML file to inspect desktop and narrow layouts. Scripts and external assets are blocked.</p>
+ <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('preview')}>Check layout</button>
+ {s.views&&<button disabled={!!busy||!!s.after} onClick={()=>{
+  edit(('Improve this HTML. Preserve visible text. Use semantic landmarks, meaningful headings, accessible contrast, flexible widths and a viewport meta tag. Remove horizontal overflow. Include all CSS inline. No scripts. Browser findings: '+s.views!.map(v=>v.width+'px '+(v.overflow?'overflow ':'')+v.violations.map(a=>a.help).join(', ')).join(' / ')).slice(0,1000))
+  pick('Chat')
+ }}>Prepare design fix</button>}
+ {s.views?.map(v=><div key={v.width}><h2>{v.width} px · {v.overflow?'Horizontal overflow':'Fits width'} · {v.violations.length} accessibility rules flagged</h2>
+ {v.violations.map(a=><p key={a.help}>{a.help} ({a.count})</p>)}
+ <img style={{maxWidth:'100%'}} alt={'Layout at '+v.width+' pixels'} src={v.image}/></div>)}
+ </article>}
  {panel==='Memory'&&<article>
  <header><h2>Project memory</h2><button disabled={!!busy} onClick={()=>run('index')}>Reindex</button></header>
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>

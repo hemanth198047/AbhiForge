@@ -50,3 +50,9 @@ Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog.
 Memory indexes up to 5,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
 
 Direct edits can include the first 500 characters of project notes and up to four matching file outlines. File hashes are rechecked before use. Exact replies can be reused for one hour with matching project, model, prompt, source and supplied context. At most 50 replies remain in local storage. Cached edits require the same review and approval.
+
+## Quality studio
+
+Open Quality for local lint, file and test counts, credential warnings and simple two-way import checks. It examines the first 300 eligible indexed files. ESLint uses built-in rules without loading repository plugins. The credential detector is heuristic. This is a starting point for human review.
+
+For a static HTML file, select Check layout to capture Chromium views at 390 and 1100 pixels and run axe. Use Prepare design fix to populate an editable local instruction. Review and approve the proposed diff and rerun Check layout. Scripts and external assets are intentionally blocked. This preview does not exercise interactive sites.

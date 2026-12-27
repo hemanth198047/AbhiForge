@@ -1,0 +1,62 @@
+const fs=require('node:fs')
+const path=require('node:path')
+const {risky}=require('./memory.cjs')
+function inspect(files,read){
+ const {Linter}=require('eslint')
+ const linter=new Linter()
+ const issues=[],types={}
+ let tests=0,linted=0
+ const graph=new Map()
+ for(const {file} of files){
+  const ext=path.extname(file).slice(1)
+  types[ext]=(types[ext]||0)+1
+  if(/\.test\.|\.spec\.|^test_|_test\./.test(file))tests++
+  let source
+  try{source=read(file)}catch{continue}
+  if(risky(source)){issues.push({file,rule:'Possible credential · value withheld'});continue}
+  if(!/^[cm]?js$/.test(ext))continue
+  linted++
+  const errors=linter.verify(source,{
+   languageOptions:{sourceType:ext==='cjs'?'commonjs':'module'},
+   rules:{...require('@eslint/js').configs.recommended.rules,'no-undef':'off','no-eval':'error','no-implied-eval':'error','no-new-func':'error'},
+   linterOptions:{noInlineConfig:true}
+  })
+  for(const err of errors.slice(0,20))issues.push({file,line:err.line,rule:err.ruleId||'Check syntax'})
+  const imports=[...source.matchAll(/(?:from\s+|require\(\s*|import\s*)['"](\.[^'"]+)['"]/g)]
+  graph.set(file,imports.map(m=>path.posix.join(path.posix.dirname(file),m[1])))
+ }
+ for(const [file,imports] of graph){
+  for(const target of imports){
+   const match=graph.has(target)?target:target+'.js'
+   if(file<match&&graph.get(match)?.some(t=>t===file||t+'.js'===file))issues.push({file,rule:'Circular import with '+match})
+  }
+ }
+ return {types,tests,linted,issues:issues.slice(0,200),count:issues.length}
+}
+async function preview(html){
+ const {BrowserWindow,session}=require('electron')
+ if(risky(html))throw Error('Remove possible credentials before previewing')
+ const partition=session.fromPartition('preview-'+require('node:crypto').randomUUID())
+ partition.setPermissionRequestHandler((w,p,cb)=>cb(false))
+ partition.webRequest.onBeforeRequest((details,cb)=>cb({cancel:!details.url.startsWith('data:')}))
+ const win=new BrowserWindow({show:false,useContentSize:true,width:1100,height:720,webPreferences:{
+  session:partition,sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+ const web=win.webContents
+ web.setWindowOpenHandler(()=>({action:'deny'}))
+ web.on('will-navigate',e=>e.preventDefault())
+ const policy="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"
+ const url='data:text/html;charset=utf-8,'+encodeURIComponent('<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+html)
+ const script=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
+ const views=[]
+ try{
+  for(const width of [1100,390]){
+   win.setContentSize(width,720)
+   await win.loadURL(url)
+   await web.executeJavaScriptInIsolatedWorld(1001,[{code:script+'\n;void 0'}])
+   const data=await web.executeJavaScriptInIsolatedWorld(1001,[{code:'(async()=>{const result=await axe.run();return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,violations:result.violations.map(v=>({help:v.help,count:v.nodes.length}))}})()'}])
+   views.push({...data,image:(await web.capturePage()).toDataURL()})
+  }
+  return views
+ }finally{win.destroy()}
+}
+module.exports={inspect,preview}

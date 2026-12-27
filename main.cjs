@@ -116,10 +116,20 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let inventory,memoryView,outcome='Completed',terminal,git,logged=false
+ let quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
+ if(action==='quality'||action==='preview'){
+  directory(state.root,'')
+  const checker=require('./quality.cjs')
+  if(action==='preview'){
+   if(!state.file?.endsWith('.html'))throw Error('Select an HTML file')
+   views=await checker.preview(read(state.root,state.file))
+  }
+  const stats=await index.scan(state.root)
+  quality={...stats,...checker.inspect(index.rows(state.root).slice(0,300),file=>read(state.root,file))}
+ }
  if(['index','notes'].includes(action)){
   directory(state.root,'')
   if(action==='notes')index.remember(state.root,value)
@@ -257,7 +267,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,memoryView}
+ return {...await view(),terminal,git,inventory,memoryView,quality,views}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()
