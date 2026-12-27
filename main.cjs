@@ -27,7 +27,7 @@ function directory(root,relative){
 function read(root,file){
  if(typeof file!=='string'||file.includes('..')||file.startsWith('/'))throw Error('Unsupported file')
  const parts=file.split('/'),name=parts.pop()
- if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java)$/.test(name)) throw Error('Unsupported file')
+ if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java|rs|go|cs|md|sql|sh|xml|yaml|yml)$/.test(name)) throw Error('Unsupported file')
  const p=path.join(directory(root,parts.join('/')),name), stat=fs.lstatSync(p)
  if(!stat.isFile()||stat.nlink!==1||fs.realpathSync.native(p)!==p||stat.size>6000) throw Error('Unsafe or oversized file')
  const b=fs.readFileSync(p)
@@ -38,12 +38,24 @@ app.whenReady().then(()=>{
  const db=new DatabaseSync(path.join(app.getPath('userData'),'sessions.sqlite'))
  const journal=audit(db)
  let declined=false
+ const repo=require('./repository.cjs')
+
+ db.exec('CREATE TABLE IF NOT EXISTS proposals(root TEXT,file TEXT,before TEXT,after TEXT,PRIMARY KEY(root,file))')
+ const pending=()=>state.root?db.prepare('SELECT file FROM proposals WHERE root=? ORDER BY file').all(state.root).map(r=>r.file):[]
  const history=require('./checkpoints.cjs').checkpoints(db,read)
  db.exec('CREATE TABLE IF NOT EXISTS sessions(root TEXT PRIMARY KEY, data TEXT)')
  let state=JSON.parse(db.prepare('SELECT data FROM sessions ORDER BY rowid DESC LIMIT 1').get()?.data||'{"messages":[]}')
- function save(){db.prepare('INSERT OR REPLACE INTO sessions VALUES(?,?)').run(state.root,JSON.stringify({...state,messages:state.messages.map(m=>m.role.startsWith("Tests ")?{role:m.role,text:"Output available only during the original run."}:m)}))}
+ function save(){
+  if(state.file){
+   if(state.after)db.prepare('INSERT OR REPLACE INTO proposals VALUES(?,?,?,?)').run(state.root,state.file,state.before,state.after)
+   else db.prepare('DELETE FROM proposals WHERE root=? AND file=?').run(state.root,state.file)
+  }
+  db.prepare('INSERT OR REPLACE INTO sessions VALUES(?,?)').run(state.root,JSON.stringify({...state,messages:state.messages.map(m=>m.role.startsWith("Tests ")?{role:m.role,text:"Output available only during the original run."}:m)}))}
  const win=new BrowserWindow({width:1190,height:810,minWidth:360,minHeight:540,autoHideMenuBar:true,
  webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:path.join(__dirname,'preload.cjs')}})
+ win.webContents.on('will-prevent-unload',event=>{
+  if(dialog.showMessageBoxSync(win,{message:'Discard unsaved editor changes?',buttons:['Keep editing','Discard and close'],defaultId:0,cancelId:0})===1)event.preventDefault()
+ })
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  win.webContents.on('will-navigate',e=>e.preventDefault())
  win.webContents.session.setPermissionRequestHandler((a,b,cb)=>cb(false))
@@ -67,7 +79,7 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=state.selected||models[0]
- return {...state,permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model}){
  controller=new AbortController()
@@ -113,10 +125,15 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let outcome='Completed',terminal,logged=false
+ let outcome='Completed',terminal,git,logged=false
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
+ if(['git','stage','commit'].includes(action)){
+  directory(state.root,'')
+  if(action!=='git')await repo.change(state.root,state.file,action,value,approve,read)
+  git=await repo.inspect(state.root,state.file)
+ }
  if(action==='permission'){
   if(!state.root||!levels.includes(value))throw Error('Invalid permission')
   if(levels.indexOf(value)<=levels.indexOf(state.permission||levels[0])||await approve('Allow '+value+'?',state.root+'\nEdits and command runs still require approval. Restricted autonomous permits one OpenCode proposal at a time.')){
@@ -166,7 +183,8 @@ app.whenReady().then(()=>{
  }
  if(action==='read'){
  const before=read(state.root,value)
- Object.assign(state,{file:value,before,after:null,status:'Ready'})
+ const queued=db.prepare('SELECT * FROM proposals WHERE root=? AND file=?').get(state.root,value)
+ Object.assign(state,{file:value,before:queued?.before??before,after:queued?.after??null,status:queued?(queued.before===before?'Review required':'Source changed. Discard stale proposal.'):'Ready'})
  save()
  }
  if(action==='select'){
@@ -175,6 +193,7 @@ app.whenReady().then(()=>{
   save()
  }
  if(action==='discard'&&state.after){
+  state.before=read(state.root,state.file)
   state.after=null
   state.status='Proposal discarded'
   save()
@@ -192,6 +211,7 @@ app.whenReady().then(()=>{
   save()
  }
  if(action==='generate'){
+  if(state.after)throw Error('Review or discard the pending proposal first')
   try{await generate(value)}
   catch(err){
    if(!controller?.signal.aborted)throw err
@@ -217,7 +237,7 @@ app.whenReady().then(()=>{
   if(await approve('Run '+command+'?',state.root+'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.')){
    directory(state.root,'')
    controller=new AbortController()
-   const result=await execute(state.root,command,controller.signal)
+   const result=await execute(state.root,command,controller.signal,action==='terminal'?chunk=>{if(!win.isDestroyed())win.webContents.send('terminal',chunk)}:null)
    outcome=command+' · exit '+result.code
    if(action==='terminal')terminal={...result,command}
    else{
@@ -228,7 +248,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal}
+ return {...await view(),terminal,git}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

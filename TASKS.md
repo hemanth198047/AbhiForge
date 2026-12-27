@@ -1,1 +1,1 @@
-Phase 2 remains active. Next review process isolation and audit retention. Expand Git workflows and concurrent-write protection. Address unsaved Monaco drafts on close, terminal streaming, and wider language support. Keep inference on direct Ollama and leave FreeLLMAPI unchanged.
+Phase 3 | model discovery, resource accounting, routing and failure recovery. Continue to memory, quality, bounded orchestration and Windows release. Remaining hardening includes OS isolation, file races, larger files, and acceptance testing.

@@ -34,3 +34,9 @@ Each project starts in Read only. Select a permission in the workspace toolbar. 
 Activity shows the latest 100 recorded actions for this project. The local audit table stores timestamps, action names and outcomes without command output, prompts or file contents. This log is not tamper-proof. It is separate from session and checkpoint storage.
 
 Use npm.cmd test -- --controls for the shorter desktop controls suite. Use node --test controls.test.cjs checkpoints.test.cjs for focused tests.
+
+## Git and pending edits
+
+Open the repository root with Approved commands permission. Git shows recent commits and the selected file’s staged and unstaged changes. Staging and local commits require approval. A commit is refused when another file is staged or the selected file has further changes. Git hooks and filters can run, so use trusted projects. There is no automatic push. Reviewed drafts remain in Pending edits across file switches and restarts. Approval applies to one file at a time.
+
+Terminal output streams during commands. Activity displays 100 events and retains 1,000 per project. Closing a modified editor asks before discarding unsaved text.

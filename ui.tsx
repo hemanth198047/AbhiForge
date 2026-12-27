@@ -3,12 +3,13 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State={permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State={pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
  const [busy,wait]=useState(''),[error,warn]=useState(''),[draft,edit]=useState(''),[output,show]=useState('')
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
+ const [message,setMessage]=useState('')
  const level=s.levels?.indexOf(s.permission||'')??0
  const end=useRef<HTMLDivElement>(null)
  const relative=(name:string)=>s.folder?s.folder+'/'+name:name
@@ -29,6 +30,7 @@ function App(){
  <button disabled={!!busy} onClick={()=>run('open')}>Open project</button>
  <h2>Project files</h2>
  <small>UTF-8 · up to 6 KB</small>
+ {!!s.pending?.length&&<details><summary>Pending edits ({s.pending.length})</summary>{s.pending.map(f=><button key={f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</details>}
  <nav aria-label="Project explorer">
  {s.folder&&<button disabled={!!busy} onClick={()=>run('folder',s.folder!.split('/').slice(0,-1).join('/'))}>↑ {s.folder}</button>}
  {s.folders?.map(f=><button key={f} disabled={!!busy} onClick={()=>run('folder',relative(f))}>{f}/</button>)}
@@ -41,13 +43,22 @@ function App(){
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
  {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Git'&&<article>
+ <header><h2>Working tree</h2><button disabled={!!busy||level<2} onClick={()=>run('git')}>Refresh Git</button></header>
+ {s.git&&<><pre>{s.git.status}</pre>
+ {s.file&&<><h2>{s.file}</h2><pre>{s.git.changes||'No unstaged diff for tracked content.'}</pre>
+ <button disabled={!!busy||!!s.git.staged||level<2} onClick={()=>run('stage')}>Stage file</button>
+ {s.git.staged&&<><h2>Staged changes</h2><pre>{s.git.staged}</pre>
+ <input aria-label="Commit message" placeholder="Commit message" maxLength={120} value={message} onChange={e=>setMessage(e.target.value)}/>
+ <button disabled={!!busy||level<2||!message.trim()} onClick={()=>run('commit',message)}>Commit locally</button></>}</>}
+ <h2>Recent commits</h2><pre>{s.git.log||'No commits yet'}</pre></>}</article>}
  {panel==='Activity'&&<article><h2>Recent project activity</h2><p>Latest 100 actions · Local time</p>
  {s.audit?.map(row=><div key={row.id} className="event"><time>{new Date(row.at).toLocaleString()}</time><b>{row.action}</b><div>{row.outcome}</div></div>)}</article>}
  {panel==='Chat'&&<><article>
@@ -64,7 +75,7 @@ function App(){
  <button type="button" disabled={!!busy||level<1} onClick={()=>run('restore',s.checkpoint!.id)}>Restore checkpoint</button>
  </details>}
  <div ref={end}/></article>
- <form onSubmit={e=>{e.preventDefault();if(!busy&&s.model&&s.file&&draft.trim())run('generate',{prompt:draft,model:s.model})}}>
+ <form onSubmit={e=>{e.preventDefault();if(!busy&&!s.after&&s.model&&s.file&&draft.trim())run('generate',{prompt:draft,model:s.model})}}>
  <div role="status">{error||busy&&busy!=='generate'&&'Working…'||s.status} {s.tokens&&' · '+s.tokens+' output tokens'}</div>
  <Label htmlFor="prompt">Development instruction</Label>
  <textarea id="prompt" maxLength={1000} value={draft} onChange={e=>edit(e.target.value)} placeholder="Describe the change to this file…" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')e.currentTarget.form?.requestSubmit()}}/>
@@ -72,7 +83,7 @@ function App(){
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
  {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
- {busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
+ {busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

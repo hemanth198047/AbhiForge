@@ -20,3 +20,24 @@ test('audit stays project scoped and excludes unexpected input',()=>{
  assert.equal(log.list('b')[0].action,'unknown')
  db.close()
 })
+
+test('retention is per project and git is command gated',()=>{
+ const db=new DatabaseSync(':memory:')
+ const log=audit(db)
+ log.log('other','read','Completed')
+ for(let i=0;i<1002;i++)log.log('demo','git','Completed')
+ assert.equal(db.prepare('SELECT count(*) n FROM audit').get().n,1001)
+ assert.equal(log.list('demo').length,100)
+ for(const name of ['git','stage','commit']){
+  assert.equal(allowed(levels[1],name),false)
+  assert.equal(allowed(levels[2],name),true)
+ }
+ db.close()
+})
+
+test('terminal forwards process output while retaining exit status',async()=>{
+ let chunks=''
+ const result=await execute(process.cwd(),'node --version',undefined,text=>{chunks+=text})
+ assert.equal(result.code,'0')
+ assert.equal(chunks.trim(),process.version)
+})
