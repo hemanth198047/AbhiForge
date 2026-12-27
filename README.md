@@ -12,3 +12,4 @@ Open a trusted folder, select a small top-level source file, describe a change a
 Start the installed Windows app on 127.0.0.1 port 31415. Select Connect FreeLLMAPI to allow startup and manual catalog checks. Disconnect revokes that preference. The main process checks the listener path and reads only the unified key from the installed desktop settings database in read-only mode. Schema or installation changes can break this integration. No key is copied into AbhiForge storage. Only counts and connection status reach the renderer.
 
 Run npm.cmd test -- --gateway for the live integration test with the installed gateway and local model. Available models have unknown pricing and are excluded from generation.
+Select Qwen Coder 14B or Llama 3.2 1B after opening a project. The full acceptance test requires both installed digests. Generation always uses direct Ollama. Cancel keeps the draft. Discard proposal keeps the original source.
