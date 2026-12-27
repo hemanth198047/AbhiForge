@@ -1,0 +1,27 @@
+# AbhiForge / REUSE_MATRIX
+GitHub metadata checked 2026-12-27. All resolved projects nonarchived with December pushes except Aider (May). License identifiers are preliminary. Review artifacts before integration. Inspected HEADs for OpenCode 51b58b1b9828d77213ecf8837f617f4088db282b, FreeLLMAPI e65ac0d63dc6708d39fee44993f2f36b0ee4d76f and Ollama fc2281e105ac9bb0f130240329bf5640bc7f934e.
+
+Candidate | License | Decision, integration and risk
+---|---|---
+https://github.com/tashfeenahmed/freellmapi|MIT|Probe HTTP only until authenticated cost checks
+https://github.com/cheahjs/free-llm-api-resources|unknown|Reject 404, listings cannot verify cost
+https://github.com/anomalyco/opencode|MIT|Preferred Windows agent server pending permission tests
+https://github.com/Aider-AI/aider|Apache-2.0|Defer Python CLI, duplicate write access
+https://github.com/aaif-goose/goose|Apache-2.0|Defer agent CLI, duplicate tool permissions
+https://github.com/cline/cline|Apache-2.0|Skip IDE extension host dependency
+https://github.com/OpenHands/OpenHands|MIT|Skip container runtime and command exposure
+https://github.com/BerriAI/litellm|mixed|Skip duplicate proxy and secret storage
+https://github.com/ollama/ollama|MIT|Select local REST with pinned installed model only
+https://github.com/ggml-org/llama.cpp|MIT|Use via Ollama, avoid extra server
+https://github.com/zilliztech/GPTCache|MIT|Defer Python cache, stale code risk
+https://github.com/tree-sitter/tree-sitter|MIT|Consider isolated parsers phase 4 for untrusted syntax
+https://github.com/microsoft/playwright|Apache-2.0|Select Electron tests with temporary profiles
+https://github.com/browser-use/browser-use|MIT|Skip redundant browser and page injection risk
+https://github.com/semgrep/semgrep|LGPL-2.1|Evaluate CLI Windows support and telemetry phase 5
+https://github.com/gitleaks/gitleaks|MIT|Consider redacted local CLI scans phase 5
+https://github.com/shadcn-ui/ui|MIT|Use underlying Radix primitives to avoid copied registry code
+https://github.com/microsoft/monaco-editor|MIT|Planned isolated renderer editor, restrict workers
+https://github.com/xtermjs/xterm.js|MIT|Planned terminal renderer with gated commands
+https://github.com/nextlevelbuilder/ui-ux-pro-max-skill|MIT|Defer skill scripts until audited
+https://github.com/anthropics/skills|varies|Review individual design skill terms before import
+https://github.com/modelcontextprotocol/servers|mixed|Defer server subprocesses until permissions

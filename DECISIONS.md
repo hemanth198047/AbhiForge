@@ -1,0 +1,2 @@
+# AbhiForge / DECISIONS
+Use Electron + React/TS with sandboxed preload and main-process SQLite. Node supports native process and desktop integration without a Rust toolchain. Keep one process boundary for privileged operations. Evaluate OpenCode authenticated loopback server sessions, events and permissions in phase 2, gated on isolating project config, provider selection and tool consent. No installed OpenCode CLI. AIMax MIT server separates gateway, memory and sandbox but its account and provider dependencies need review before reuse. No code imported.
