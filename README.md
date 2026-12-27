@@ -21,3 +21,16 @@ After applying a change, expand Checkpoint to review the reverse diff. Restore c
 ## OpenCode review
 
 On Windows x64, choose Qwen Coder and select Review with OpenCode to inspect the current file. The CLI runs in a temporary working directory with separate app data, a restricted environment, the local Ollama provider and tools denied. This is configuration isolation, not an OS sandbox. Use trusted, non-sensitive demo projects. Review does not apply edits.
+
+## Workspace tools
+
+Each project starts in Read only. Select a permission in the workspace toolbar. Increasing access opens a confirmation. The choice persists for this project.
+
+* Read only permits browsing, local review and draft generation.
+* Workspace edit adds Monaco editing, approved replacement and checkpoint restore. Choose Editor, change the file and select Review draft. Inspect the diff before applying. Reset draft abandons unsaved edits. Closing the window loses unsubmitted drafts.
+* Approved commands adds the xterm console and Run tests. Choose node --version, node --test, git status or git diff --stat. The app uses fixed arguments, no shell, a 30 second timeout and bounded output. Git uses the standard Windows installation. Node uses Electron's embedded runtime. Commands run with your account permissions. Only use trusted projects.
+* Restricted autonomous adds OpenCode edit with Qwen selected. Enter an instruction and review the one-file proposal. OpenCode has a two-step cap and cannot apply proposals directly. Each write requires separate confirmation.
+
+Activity shows the latest 100 recorded actions for this project. The local audit table stores timestamps, action names and outcomes without command output, prompts or file contents. This log is not tamper-proof. It is separate from session and checkpoint storage.
+
+Use npm.cmd test -- --controls for the shorter desktop controls suite. Use node --test controls.test.cjs checkpoints.test.cjs for focused tests.

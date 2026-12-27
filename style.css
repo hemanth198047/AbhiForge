@@ -2,7 +2,7 @@
 main{display:grid;grid-template-columns:255px minmax(0,1fr);height:100vh}
 aside,section{display:flex;flex-direction:column;min-height:0}
 aside{padding:24px 16px;background:#f5f7fc;border-right:1px solid #dde3ef}
-h1{font-size:20px;margin:0 0 32px}span,.primary{background:#354ccb;color:white;border-color:transparent}span{font-size:15px;padding:8px;border-radius:10px;margin-right:6px}
+h1{font-size:20px;margin:0 0 32px}h1 span,.primary{background:#354ccb;color:white;border-color:transparent}h1 span{font-size:15px;padding:8px;border-radius:10px;margin-right:6px}
 button,select,form,pre{border:1px solid #ccd4e2;border-radius:9px;background:white;color:inherit;padding:9px 14px;font:600 14px "Segoe UI"}
 button{cursor:pointer}button:hover:not(:disabled),[aria-pressed=true]{background:#e4eaff;color:#20389a}button:disabled{opacity:.62;cursor:default}
 nav,article{overflow:auto;flex:1}nav button{display:block;text-align:left;width:100%;background:transparent;border-color:transparent;overflow-wrap:anywhere}
@@ -10,7 +10,7 @@ small,footer,[role=status]{color:#52617a;font-size:13px;margin:6px 0 12px}footer
 header{display:flex;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere}section>header{padding:16px 5%;border-bottom:1px solid #e3e7ef}
 article{padding:4% 7%}.welcome{margin-top:10vh;font-size:30px;letter-spacing:-1px}h2,label{font-size:13px;font-weight:650;color:#405173;margin:24px 0 0}
 form{margin:12px 6% 24px;padding:16px;box-shadow:0 6px 24px #36477310;border-radius:16px}
-textarea{display:block;width:100%;resize:vertical;min-height:70px;border:none;font:16px "Segoe UI";margin:10px 0;color:inherit;background:transparent}
+#prompt{display:block;width:100%;resize:vertical;min-height:70px;border:none;font:16px "Segoe UI";margin:10px 0;color:inherit;background:transparent}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Consolas,monospace;background:#f8faff;border:0}
 .add{background:#ccf5e1;color:#10593d}.del{background:#ffe1e4;color:#8d1c31}summary{cursor:pointer}
 @media(max-width:710px){main{display:flex;flex-direction:column}aside{padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:26vh}aside h2,aside small,footer p{display:none}h1,footer{margin:0}footer button{padding:4px}nav{max-height:84px}section{flex:1}form,article,section>header{margin:0;padding:10px}select{max-width:55%}.welcome{margin:0}}
@@ -18,3 +18,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Consolas,monospac
 
 
 .gateway{margin:8px 0}.gateway button{margin-top:6px}@media(max-width:710px){aside{overflow:auto}footer{max-height:88px;overflow:auto}.gateway{margin:0}}
+section{min-width:0}.toolbar,.notice,.panel{padding:10px 4%}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #dde3ef}.toolbar button{border:none;font-size:13px;padding:8px}.toolbar select{margin-left:auto}.panel{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}.canvas{flex:1;min-height:0;overflow:hidden}.terminal{background:#162034;border-radius:8px;padding:12px}.panel input{min-width:0;flex:1;padding:10px;border:1px solid #ccd4e2;border-radius:8px}.notice{font-size:14px}.event{display:grid;grid-template-columns:2fr 1fr 2fr;gap:12px;padding:10px 0;border-bottom:1px solid #dde3ef;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:710px){.toolbar,.panel,.notice{padding:5px}.toolbar{gap:2px}.toolbar select{max-width:100%;margin:0}form header{flex-wrap:wrap}section>header button{font-size:12px;padding:6px}.event{font-size:12px}}

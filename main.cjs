@@ -1,7 +1,7 @@
-﻿const {app,BrowserWindow,ipcMain,dialog}=require('electron')
+const {app,BrowserWindow,ipcMain,dialog}=require('electron')
 const fs=require('node:fs'), path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
-const {execFile}=require('node:child_process')
+const {audit,allowed,commands,execute,levels}=require('./controls.cjs')
 const endpoint='http://127.0.0.1:11434/api/'
 const pins=new Map([
  ['qwen2.5-coder:14b','9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849'],
@@ -36,6 +36,8 @@ function read(root,file){
 }
 app.whenReady().then(()=>{
  const db=new DatabaseSync(path.join(app.getPath('userData'),'sessions.sqlite'))
+ const journal=audit(db)
+ let declined=false
  const history=require('./checkpoints.cjs').checkpoints(db,read)
  db.exec('CREATE TABLE IF NOT EXISTS sessions(root TEXT PRIMARY KEY, data TEXT)')
  let state=JSON.parse(db.prepare('SELECT data FROM sessions ORDER BY rowid DESC LIMIT 1').get()?.data||'{"messages":[]}')
@@ -65,7 +67,7 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=state.selected||models[0]
- return {...state,folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model}){
  controller=new AbortController()
@@ -102,14 +104,43 @@ app.whenReady().then(()=>{
  save()
  }
  async function approve(message,detail){
- return (await dialog.showMessageBox(win,{message,detail,buttons:['Cancel','Approve'],defaultId:0,cancelId:0})).response===1
+ declined=(await dialog.showMessageBox(win,{message,detail,buttons:['Cancel','Approve'],defaultId:0,cancelId:0})).response!==1
+ return !declined
  }
  ipcMain.handle('action',async(e,action,value)=>{
  if(e.senderFrame!==win.webContents.mainFrame)throw Error('Invalid origin')
  if(action==='cancel'){controller?.abort();return}
  if(busy)throw Error('Busy')
  busy=true
+ declined=false
+ let outcome='Completed',terminal,logged=false
+ const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
+ if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
+ if(action==='permission'){
+  if(!state.root||!levels.includes(value))throw Error('Invalid permission')
+  if(levels.indexOf(value)<=levels.indexOf(state.permission||levels[0])||await approve('Allow '+value+'?',state.root+'\nEdits and command runs still require approval. Restricted autonomous permits one OpenCode proposal at a time.')){
+   state.permission=value
+   save()
+   outcome=value
+  }
+ }
+ if(action==='manual'||action==='propose'){
+  if(!state.file||state.after||typeof value!=='string'||!value.trim()||Buffer.byteLength(value)>6000)throw Error('Check the file, draft and pending edits')
+  const before=read(state.root,state.file)
+  if(before!==state.before)throw Error('Source changed. Reopen file.')
+  let after=value
+  if(action==='propose'){
+   if(value.length>1000||!(await installed()).includes('qwen2.5-coder:14b'))throw Error('Local Qwen required')
+   controller=new AbortController()
+   after=await require('./engine.cjs').review(before,controller.signal,value)
+   if(before.includes('\r\n'))after=after.replace(/\r?\n/g,'\r\n')
+  }
+  if(after===before||after.includes('\0')||Buffer.byteLength(after)>6000||read(state.root,state.file)!==before)throw Error('Unchanged, oversized or stale proposal')
+  Object.assign(state,{after,status:'Review required',tokens:null})
+  state.messages.push({role:action==='manual'?'Editor':'OpenCode proposal',text:state.file})
+  save()
+ }
  if(action==='connect'&&!connected&&await approve('Connect to FreeLLMAPI?', 'Read the unified key from the installed FreeLLMAPI desktop database for catalog checks on 127.0.0.1:31415, including on startup. No prompts or files will be sent.')){
   db.exec("INSERT OR IGNORE INTO preferences VALUES ('gateway')")
   connected=true
@@ -164,6 +195,7 @@ app.whenReady().then(()=>{
   try{await generate(value)}
   catch(err){
    if(!controller?.signal.aborted)throw err
+   outcome='Cancelled'
    state.status='Generation cancelled'
    save()
   }
@@ -178,14 +210,29 @@ app.whenReady().then(()=>{
   state.status='Checkpoint restored'
   save()
  }
- if(action==='test'&&state.root&&await approve('Run node --test with your account permissions?',state.root+'\nOnly approve trusted projects. Tests can run arbitrary code.')){
- directory(state.root,'')
- const result=await new Promise(resolve=>execFile(process.execPath,['--test'],{cwd:state.root,env:{ELECTRON_RUN_AS_NODE:'1',SystemRoot:process.env.SystemRoot},timeout:30000,windowsHide:true},(err,out,stderr)=>resolve({ok:!err,text:(out+stderr).slice(-3000)})))
- state.status=result.ok?'Tests passed':'Tests failed'
- state.messages.push({role:state.status,text:result.text})
- save()
+ if(action==='test'||action==='terminal'){
+  const command=action==='test'?'node --test':value
+  if(!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
+  directory(state.root,'')
+  if(await approve('Run '+command+'?',state.root+'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.')){
+   directory(state.root,'')
+   controller=new AbortController()
+   const result=await execute(state.root,command,controller.signal)
+   outcome=command+' · exit '+result.code
+   if(action==='terminal')terminal={...result,command}
+   else{
+    state.status=result.ok?'Tests passed':'Tests failed'
+    state.messages.push({role:state.status,text:result.text.slice(-3000)})
+    save()
+   }
+  }
  }
- return await view()
+ record()
+ return {...await view(),terminal}
+ }catch(err){
+  if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
+  record()
+  throw err
  }finally{busy=false;controller=null}
  })
  win.loadFile('index.html')

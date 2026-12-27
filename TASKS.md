@@ -1,1 +1,1 @@
-Phase 2 | Review CLI isolation before enabling autonomous tools. Implement scoped permissions, audit records, Monaco, terminal and broader Git operations. Check concurrent writes and snapshot retention. Keep FreeLLMAPI unchanged and inference on direct Ollama.
+Phase 2 remains active. Next review process isolation and audit retention. Expand Git workflows and concurrent-write protection. Address unsaved Monaco drafts on close, terminal streaming, and wider language support. Keep inference on direct Ollama and leave FreeLLMAPI unchanged.

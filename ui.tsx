@@ -1,17 +1,24 @@
-﻿import {useEffect,useState,useRef} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
+import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State={folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State={permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,gateway?:{enabled:boolean,status:string,total?:number,available?:number},status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
  const [busy,wait]=useState(''),[error,warn]=useState(''),[draft,edit]=useState(''),[output,show]=useState('')
+ const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
+ const level=s.levels?.indexOf(s.permission||'')??0
  const end=useRef<HTMLDivElement>(null)
  const relative=(name:string)=>s.folder?s.folder+'/'+name:name
  async function run(a:string,v?:number|string|{prompt:string,model:string}){
+ if(dirty&&a!=='manual'){warn('Review or reset the draft first.');return}
  wait(a);warn('');show('')
- try{const next=await forge.run(a,v);set(next);if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
+ try{const next=await forge.run(a,v);set(next)
+ if(['manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
+ if(a==='propose')edit('')
+ if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
  catch(e){warn(String(e))}
  finally{wait('');show('')}
  }
@@ -32,19 +39,29 @@ function App(){
  <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
- <button disabled={!s.root||!!busy} onClick={()=>run('test')}>Run tests</button></header>
- <article>
+ <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
+ <div className="toolbar">
+ {['Chat','Editor','Terminal','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh')}}>{p}</button>)}
+ <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
+ {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
+ {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
+ {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
+ {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
+ {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Activity'&&<article><h2>Recent project activity</h2><p>Latest 100 actions · Local time</p>
+ {s.audit?.map(row=><div key={row.id} className="event"><time>{new Date(row.at).toLocaleString()}</time><b>{row.action}</b><div>{row.outcome}</div></div>)}</article>}
+ {panel==='Chat'&&<><article>
  {!s.file?<><h2 className="welcome">{s.root?'Choose a source file':'Open a project to begin'}</h2><p>Review a local edit, apply it with approval, then run Node tests.</p></>:<details open={!s.messages.length}><summary>Source · {s.file}</summary><pre>{s.before}</pre></details>}
  {s.messages.map((m,i)=><div key={i}><h2>{m.role}</h2><pre>{m.text}</pre></div>)}
  {busy==='generate'&&<pre>{output||'Generating locally…'}</pre>}
  {s.after&&<><h2>Review changes · {s.file}</h2><pre>{diffLines(s.before!,s.after).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
- <button className="primary" disabled={!!busy} onClick={()=>run('apply')}>Apply changes</button>{' '}
+ <button className="primary" disabled={!!busy||level<1} onClick={()=>run('apply')}>Apply changes</button>{' '}
  <button disabled={!!busy} onClick={()=>run('discard')}>Discard proposal</button></>}
  {s.checkpoint&&!s.after&&<details>
  <summary>Checkpoint · {s.checkpoint.head?.slice(0,8)||'Local'} </summary>
  <p>Review the previous version of {s.file} before restoring.</p>
  <pre>{diffLines(s.checkpoint.replacement,s.checkpoint.original).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
- <button type="button" disabled={!!busy} onClick={()=>run('restore',s.checkpoint!.id)}>Restore checkpoint</button>
+ <button type="button" disabled={!!busy||level<1} onClick={()=>run('restore',s.checkpoint!.id)}>Restore checkpoint</button>
  </details>}
  <div ref={end}/></article>
  <form onSubmit={e=>{e.preventDefault();if(!busy&&s.model&&s.file&&draft.trim())run('generate',{prompt:draft,model:s.model})}}>
@@ -54,7 +71,8 @@ function App(){
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
- {busy==='generate'||busy==='review'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form>
+ {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
+ {busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
