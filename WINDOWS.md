@@ -10,7 +10,7 @@ Use a standard Windows account, local Ollama and Git for Windows in its standard
 
 Start Ollama and use ollama list. The tested tags are qwen2.5-coder:14b and llama3.2:1b. Only exact digests from inference.cjs are supported. No models are downloaded automatically. Verify a model's license and storage needs before choosing to install one. Models shows memory use and routing. OpenCode requires local Qwen. Leave FreeLLMAPI disconnected unless you want catalog checks.
 
-Open System after selecting a project to check SQLite integrity, available system RAM and app memory. If a file is missing, check the extension, 6 KB limit, project boundaries, ignore rules and UTF-8 encoding. Review Activity for permission failures. The app stores source snippets in the local Windows user profile. Avoid secrets. Treat preview and static checks as limited automated evidence.
+Open System after selecting a project to check SQLite integrity, available system RAM and app memory. If a file is missing, check the extension, 256 KiB editor limit, project boundaries, ignore rules and UTF-8 encoding. Review Activity for permission failures. The app stores source snippets in the local Windows user profile. Avoid secrets. Treat preview and static checks as limited automated evidence.
 
 ## Search, skills and local tools
 
@@ -45,3 +45,5 @@ No signing identity or trusted update feed is configured. This build cannot auth
 After packaging, run `.\verify-release.ps1 -LocalBuild` from the checkout to compare the setup filename, size and SHA-512 with latest.yml and report both executable signatures. This local check accepts unsigned builds and cannot establish publisher identity. For distribution checks run `.\verify-release.ps1 -SignerSha256 $pin` with a separately trusted SHA-256 fingerprint of the signing certificate. Both executables must have valid timestamped signatures from that signer. This check does not install anything or authorize an update.
 
 Use Node 24 on Windows. Run npm.cmd ci, npm.cmd run build, then npm.cmd test -- --gateway with the local services running. The acceptance suite creates disposable .evidence-* directories. npm.cmd run package builds locally without publishing. Keep setup artifacts out of Git. In PowerShell, set $env:ABHIFORGE_PACKAGED='1' before running the tests to exercise release/win-unpacked/AbhiForge.exe. Remove this variable for development runs.
+
+Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.

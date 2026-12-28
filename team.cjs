@@ -41,10 +41,11 @@ function team(usage){
  }
  async function propose(root,assignment,read,signal,progress){
   const {files,task,role}=assignment
-  if(!Array.isArray(files)||!files.length||files.length>3||new Set(files.map(f=>f.toLowerCase())).size!==files.length||
-     !roles.includes(role)||typeof task!=='string'||!task.trim()||task.length>700||risky(task))throw Error('Choose a task, a role and up to three distinct files')
+  if(!Array.isArray(files)||!files.length||files.length>8||new Set(files.map(f=>f.toLowerCase())).size!==files.length||
+     !roles.includes(role)||typeof task!=='string'||!task.trim()||task.length>700||risky(task))throw Error('Choose a task, a role and up to eight distinct files')
   const model='qwen2.5-coder:14b'
   const changes=files.map(file=>({file,before:read(root,file)}))
+  if(changes.some(c=>Buffer.byteLength(c.before)>6000))throw Error('Team files must each fit 6 KB. Use @lines in Chat for larger files.')
   if(changes.some(c=>risky(c.before)))throw Error('Credential warning. No files sent.')
   const scope=changes.map(c=>c.file+' '+outline(c.file,c.before)).join('\n').slice(0,800)
   progress('Principal architect · planning')
@@ -69,11 +70,18 @@ function team(usage){
   if(typeof query!=='string'||!query.trim()||query.length>300||risky(query))throw Error('Enter a short search without credentials')
   const candidates=[]
   let size=0
-  for(const {file,outline} of files){
+  const terms=[...new Set(query.toLowerCase().match(/[a-z0-9]{3,}/g)||[])]
+  const ranked=files.map(row=>{
+   const words=(row.file+' '+row.outline).toLowerCase()
+   return {...row,score:terms.filter(term=>words.includes(term)).length}
+  }).sort((a,b)=>b.score-a.score)
+  for(const {file,outline} of ranked){
    if(risky(file+' '+outline))continue
    const row=[candidates.length,file,outline.slice(0,150)]
-   size+=Buffer.byteLength(JSON.stringify(row))+1
-   if(size>3000||candidates.length===40)break
+   if(candidates.length===40)break
+   const bytes=Buffer.byteLength(JSON.stringify(row))+1
+   if(size+bytes>3000)continue
+   size+=bytes
    candidates.push(row)
   }
   if(!candidates.length)return {matches:[],searched:0}

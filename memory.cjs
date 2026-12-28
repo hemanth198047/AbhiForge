@@ -35,7 +35,7 @@ function memory(db,read,directory){
   const start=Date.now(),prior=new Map(rows(root).map(row=>[row.file,row]))
   const queue=[['',[]]],fresh=[]
   let visited=0,changed=0,withheld=0
-  while(queue.length&&visited<5000){
+  while(queue.length&&visited<25000){
    const [rel,parents]=queue.shift()
    let base
    try{base=directory(root,rel)}catch{continue}
@@ -47,7 +47,7 @@ function memory(db,read,directory){
    }
    const entries=await fs.promises.readdir(base,{withFileTypes:true})
    for(const entry of entries){
-    if(++visited>5000)break
+    if(++visited>25000)break
     if(visited%50===0)await new Promise(resolve=>setImmediate(resolve))
     const name=entry.name
     if(name.startsWith('.')||/^(profile|out|lib64|venv|bin|obj|cache|tmp|logs|backups|secrets?|credentials?|private|generated)(\.|$)/i.test(name)||entry.isSymbolicLink())continue
@@ -72,7 +72,7 @@ function memory(db,read,directory){
    for(const file of prior.keys())remove.run(root,file)
    db.exec('COMMIT')
   }catch(err){db.exec('ROLLBACK');throw err}
-  return {changed,withheld,removed:prior.size,limited:visited>=5000,ms:Date.now()-start}
+  return {changed,withheld,removed:prior.size,limited:visited>=25000,ms:Date.now()-start}
  }
  function context(root,file,prompt){
   const list=rows(root),words=Array.from(new Set(prompt.toLowerCase().match(/[a-z_]\w{3,}/g)||[]))

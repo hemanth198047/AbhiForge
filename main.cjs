@@ -20,7 +20,7 @@ function read(root,file){
  const parts=file.split('/'),name=parts.pop()
  if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java|rs|go|cs|md|sql|sh|xml|yaml|yml)$/.test(name)) throw Error('Unsupported file')
  const p=path.join(directory(root,parts.join('/')),name), stat=fs.lstatSync(p)
- if(!stat.isFile()||stat.nlink!==1||fs.realpathSync.native(p)!==p||stat.size>6000) throw Error('Unsafe or oversized file')
+ if(!stat.isFile()||stat.nlink!==1||fs.realpathSync.native(p)!==p||stat.size>require('./ranges.cjs').maxBytes) throw Error('Unsafe or oversized file')
  const b=fs.readFileSync(p)
  if(!require('node:buffer').isUtf8(b)||b.includes(0)) throw Error('Expected UTF-8')
  return b.toString()
@@ -87,6 +87,8 @@ app.whenReady().then(()=>{
  const before=read(state.root,state.file)
  if(before!==state.before) throw Error('Source changed. Reopen file.')
  if(risky(prompt)||risky(before))throw Error('Possible credential in context. Remove it before inference.')
+ const excerpt=require('./ranges.cjs').selection(before,prompt)
+ prompt=excerpt.instruction
  const context=index.context(state.root,state.file,prompt)
  state.context=context.files
  const skill=skills.match(state.root,index.rows(state.root),prompt)
@@ -104,16 +106,17 @@ app.whenReady().then(()=>{
  const models=await installed()
  const routes=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||model,state.routing)
  if(!routes.length)throw Error('Refresh local models')
- const input=prompt+'\nFile '+state.file+'\n'+before
+ const input=prompt+'\nFile '+state.file+'\n'+excerpt.text
  const result=await index.cached(state.root,routes[0],input,controller.signal,()=>usage.run(state.root,routes,controller.signal,name=>inference.stream(name,input,controller.signal,text=>{if(!win.isDestroyed())win.webContents.send('stream',text)})))
  state.cachedTokens=result.cached?(result.input||0)+(result.output||0):0
  if(read(state.root,state.file)!==before)throw Error('Source changed during generation')
  model=result.model
  state.tokens=result.cached?null:result.output
- state.after=result.text.replace(/^\x60{3}\w*\r?\n/,'').replace(/\n\x60{3}\s*$/,'').trimEnd()+'\n'
- if(before.includes('\r\n'))state.after=state.after.replace(/\r?\n/g,'\r\n')
+ let replacement=result.text.replace(/^\x60{3}\w*\r?\n/,'').replace(/\n\x60{3}\s*$/,'').trimEnd()+'\n'
+ if(before.includes('\r\n'))replacement=replacement.replace(/\r?\n/g,'\r\n')
+ state.after=excerpt.merge(replacement)
  state.status='Review required'
- state.messages.push({role:model,text:state.after})
+ state.messages.push({role:model,text:replacement})
  save()
  }
  async function approve(message,detail){
@@ -212,18 +215,19 @@ app.whenReady().then(()=>{
   }
  }
  if(action==='manual'||action==='propose'){
-  if(!state.file||state.after||typeof value!=='string'||!value.trim()||Buffer.byteLength(value)>6000)throw Error('Check the file, draft and pending edits')
+  if(!state.file||state.after||typeof value!=='string'||!value.trim()||Buffer.byteLength(value)>require('./ranges.cjs').maxBytes)throw Error('Check the file, draft and pending edits')
   const before=read(state.root,state.file)
   if(before!==state.before)throw Error('Source changed. Reopen file.')
   let after=value
   if(action==='propose'){
+   if(Buffer.byteLength(before)>6000)throw Error('Use direct generation with @lines for large files')
    if(risky(value)||risky(before))throw Error('Possible credential. Inference blocked.')
    if(value.length>1000||!(await installed()).includes('qwen2.5-coder:14b'))throw Error('Local Qwen required')
    controller=new AbortController()
    after=await require('./engine.cjs').review(before,controller.signal,value)
    if(before.includes('\r\n'))after=after.replace(/\r?\n/g,'\r\n')
   }
-  if(after===before||after.includes('\0')||Buffer.byteLength(after)>6000||read(state.root,state.file)!==before)throw Error('Unchanged, oversized or stale proposal')
+  if(after===before||after.includes('\0')||Buffer.byteLength(after)>require('./ranges.cjs').maxBytes||read(state.root,state.file)!==before)throw Error('Unchanged, oversized or stale proposal')
   Object.assign(state,{after,status:'Review required',tokens:null})
   state.messages.push({role:action==='manual'?'Editor':'OpenCode proposal',text:state.file})
   save()
@@ -273,6 +277,7 @@ app.whenReady().then(()=>{
   const reviewer='qwen2.5-coder:14b'
   if(!state.file||state.after||!(await installed()).includes(reviewer))throw Error('OpenCode needs local Qwen and a source file without pending edits')
   const source=read(state.root,state.file)
+  if(Buffer.byteLength(source)>6000)throw Error('OpenCode review requires a file up to 6 KB')
   if(risky(source))throw Error('Possible credential. Inference blocked.')
   if(source!==state.before)throw Error('Source changed. Reopen file.')
   controller=new AbortController()

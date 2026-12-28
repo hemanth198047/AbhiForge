@@ -34,7 +34,7 @@ function App(){
  <aside><h1><span>AF</span> AbhiForge</h1>
  <button disabled={!!busy} onClick={()=>run('open')}>Open project</button>
  <h2>Project files</h2>
- <small>UTF-8 · up to 6 KB</small>
+ <small>UTF-8 · up to 256 KiB</small>
  {!!s.pending?.length&&<details><summary>Pending edits ({s.pending.length})</summary>{s.pending.map(f=><button key={f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</details>}
  <nav aria-label="Project explorer">
  {s.folder&&<button disabled={!!busy} onClick={()=>run('folder',s.folder!.split('/').slice(0,-1).join('/'))}>↑ {s.folder}</button>}
@@ -56,7 +56,7 @@ function App(){
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
  {panel==='Team'&&<article>
- <h2>Local team</h2><p>One planning pass, up to three file proposals, then a review. Each pass uses local Qwen. No automatic writes.</p>
+ <h2>Local team</h2><p>One planning pass, up to eight file proposals (6 KB each), then a review. Each pass uses local Qwen. No automatic writes.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
@@ -92,7 +92,7 @@ function App(){
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
  <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
  <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
- {s.memoryView&&<><p>{s.memoryView.files.length} indexed · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 5,000 entries'}</p>
+ {s.memoryView&&<><p>{s.memoryView.files.length} indexed · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
  <details><summary>Local MCP tools</summary>
  <p>Read indexed paths once, with approval. Shows up to 50 results. Test suggestions check adjacent .test and .spec filenames only.</p>
  <button disabled={!!busy} onClick={()=>run('mcp','folder_summary')}>Summarize folders</button>
@@ -107,7 +107,7 @@ function App(){
  <input placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
  <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('related',query)}>Search by meaning</button>
  {busy==='related'&&<button onClick={()=>forge.run('cancel')}>Cancel search</button>}
- <p>Local Qwen ranks up to 40 indexed paths and symbols within a 3 KB limit.</p>
+ <p>Query terms shortlist across the index. Local Qwen ranks up to 40 indexed paths and symbols within a 3 KB limit.</p>
  {s.memoryView.related?.query===query&&<div><h2>Related files · {s.memoryView.related.searched} searched</h2>
  {!s.memoryView.related.matches.length&&<p>No related files found.</p>}
  {s.memoryView.related.matches.map(file=><button key={file} disabled={!!busy} onClick={()=>run('read',file)}>{file}</button>)}</div>}
@@ -155,7 +155,7 @@ function App(){
  <form onSubmit={e=>{e.preventDefault();if(!busy&&!s.after&&s.model&&s.file&&draft.trim())run('generate',{prompt:draft,model:s.model})}}>
  <div role="status">{error||busy&&busy!=='generate'&&'Working…'||s.status} {s.tokens&&' · '+s.tokens+' output tokens'}</div>
  <Label htmlFor="prompt">Development instruction</Label>
- <textarea id="prompt" maxLength={1000} value={draft} onChange={e=>edit(e.target.value)} placeholder="Describe the change to this file…" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')e.currentTarget.form?.requestSubmit()}}/>
+ <textarea id="prompt" maxLength={1000} value={draft} onChange={e=>edit(e.target.value)} placeholder="For files over 6 KB use @lines 1-20 followed by the change…" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')e.currentTarget.form?.requestSubmit()}}/>
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>

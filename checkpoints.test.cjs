@@ -13,9 +13,9 @@ test('restore protects Git HEAD and preserves uncommitted bytes',()=>{
  git('commit','--allow-empty','-qm','Base')
  const db=new DatabaseSync(':memory:')
  const store=checkpoints(db,()=>fs.readFileSync(target,'utf8'))
- const state={root,file,before:'// unsaved changes\r\n',after:'// edited\r\n'}
+ const state={root,file,before:'// unsaved changes\r\n',after:'// edited\r\n'.repeat(2000)}
  fs.writeFileSync(target,state.before)
- assert.throws(()=>store.apply({...state,after:'x'.repeat(6001)}),/oversized/)
+ assert.throws(()=>store.apply({...state,after:'x'.repeat(262145)}),/oversized/)
  store.apply(state)
  const row=store.summary(state)
  assert.equal(row.head,git('rev-parse','HEAD'))

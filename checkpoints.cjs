@@ -43,7 +43,7 @@ function checkpoints(db,read){
    return {id:row.id,head:row.head,created:row.created,original:row.original,replacement:row.replacement}
   },
   apply({root,file,before,after}){
-   if(!after||Buffer.byteLength(after)>6000||after.includes('\0'))throw Error('Invalid or oversized proposal')
+   if(!after||Buffer.byteLength(after)>require('./ranges.cjs').maxBytes||after.includes('\0'))throw Error('Invalid or oversized proposal')
    if(read(root,file)!==before)throw Error('Changed on disk. Reopen file.')
    const head=gitHead(root)
    db.prepare('INSERT INTO checkpoints(root,file,original,replacement,head,created) VALUES(?,?,?,?,?,?)').run(root,file,before,after,head,Date.now())

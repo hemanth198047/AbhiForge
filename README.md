@@ -49,7 +49,7 @@ Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog.
 
 See [Windows guide](WINDOWS.md) for local search by meaning, project skills, read-only MCP tools and encrypted history recovery.
 
-Memory indexes up to 5,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
+Memory indexes up to 25,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
 
 Direct edits can include the first 500 characters of project notes and up to four matching file outlines. File hashes are rechecked before use. Exact replies can be reused for one hour with matching project, model, prompt, source and supplied context. At most 50 replies remain in local storage. Cached edits require the same review and approval.
 
@@ -61,6 +61,8 @@ For a static HTML file, select Check layout to capture Chromium views at 390 and
 
 ## Team and benchmark
 
-In Team, choose Restricted autonomous for a bounded local run. Enter a task, select a role and specify up to three existing eligible project files on separate lines. Qwen plans, proposes each edit, and reviews the results in separate calls. These roles share one model, so use human review before applying changes. No proposal writes files automatically. Run tests after approval.
+In Team, choose Restricted autonomous for a bounded local run. Enter a task, select a role and specify up to eight existing eligible project files on separate lines. Qwen plans, proposes each edit, and reviews the results in separate calls. These roles share one model, so use human review before applying changes. No proposal writes files automatically. Run tests after approval.
 
 Run benchmark measures nine short tasks per eligible model. It parses answers without executing generated code. The Adaptive profile ranks eligible results by passed checks and then time. These checks measure a narrow sample, not general coding ability.
+
+Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.
