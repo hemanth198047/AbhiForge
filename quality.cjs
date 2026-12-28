@@ -33,6 +33,33 @@ function inspect(files,read){
  }
  return {types,tests,linted,issues:issues.slice(0,200),count:issues.length}
 }
+function exerciseControls(){
+ const checks=[]
+ const selectors=['input[type=checkbox]','details > summary:first-of-type','input[type=text],input:not([type]),textarea']
+ for(const selector of selectors){
+  const control=Array.from(document.querySelectorAll(selector)).find(el=>
+   !el.matches(':disabled,[readonly]')&&!el.closest('[inert]')&&el.checkVisibility({visibilityProperty:true,opacityProperty:true}))
+  if(!control)continue
+  control.focus()
+  const focused=document.activeElement===control
+  if(control.type==='checkbox'||control.tagName==='SUMMARY'){
+   const toggle=control.type==='checkbox'?control:control.parentElement
+   const prop=toggle===control?'checked':'open'
+   const before=toggle[prop]
+   control.click()
+   const changed=toggle[prop]!==before
+   control.click()
+   checks.push({name:prop==='open'?'Disclosure toggle':'Checkbox toggle',pass:focused&&changed&&toggle[prop]===before})
+  }else{
+   const before=control.value
+   control.value='x'
+   const pass=focused&&control.value==='x'
+   control.value=before
+   checks.push({name:'Text field focus and entry',pass})
+  }
+ }
+ return checks
+}
 async function preview(html){
  const {BrowserWindow,session}=require('electron')
  if(risky(html))throw Error('Remove possible credentials before previewing')
@@ -54,7 +81,9 @@ async function preview(html){
    await win.loadURL(url)
    await web.executeJavaScriptInIsolatedWorld(1001,[{code:script+'\n;void 0'}])
    const data=await web.executeJavaScriptInIsolatedWorld(1001,[{code:'(async()=>{const result=await axe.run();return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,violations:result.violations.map(v=>({help:v.help,count:v.nodes.length}))}})()'}])
-   views.push({...data,image:(await web.capturePage()).toDataURL()})
+   const image=(await web.capturePage()).toDataURL()
+   const checks=await web.executeJavaScriptInIsolatedWorld(1001,[{code:'('+exerciseControls.toString()+')()'}])
+   views.push({...data,image,checks})
   }
   return views
  }finally{win.destroy()}

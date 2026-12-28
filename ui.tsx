@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,linted:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,linted:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
@@ -21,7 +21,7 @@ function App(){
  wait(a);warn('');show('')
  try{const next=await forge.run(a,v);set(next)
  if(a==='index'||a==='notes')note(next.notes||'')
- if(a==='open'){target('');assign('')}
+ if(a==='open'){search('');target('');assign('')}
  if(['team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
  if(a==='propose')edit('')
  if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
@@ -48,7 +48,7 @@ function App(){
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
@@ -63,10 +63,10 @@ function App(){
  <textarea className="notes" aria-label="Target files" placeholder="Project-relative paths, one per line" value={targets} onChange={e=>target(e.target.value)}/>
  <button disabled={level!==3||!!busy||!task.trim()||!targets.trim()} className="primary" onClick={()=>run('team',JSON.stringify({role,task,files:targets.split('\n').map(x=>x.trim()).filter(Boolean)}))}>Plan and propose</button>
  {level!==3&&<p>Select Restricted autonomous to enable proposals.</p>}
- <h2>Model benchmark</h2><p>Three short checks per verified local model. Rank by passed checks, then total time. Results stay in this project.</p>
+ <h2>Model benchmark</h2><p>Nine short checks per verified local model. Rank by passed checks, then total time. Results stay in this project.</p>
  <button disabled={!!busy} onClick={()=>run('benchmark')}>Run benchmark</button>
  {s.benchmarked&&<p>{new Date(s.benchmarked).toLocaleString()}</p>}
- {s.benchmarks?.map(b=><div key={b.model}><h2>{b.model} · {b.score}/3 · {b.ms} ms</h2>
+ {s.benchmarks?.map(b=><div key={b.model}><h2>{b.model} · {b.score}/{b.checks.length} · {b.ms} ms</h2>
  {b.checks.map(c=><p key={c.name}>{c.name} · {c.pass?'Passed':'Failed'} · {c.tokens} output tokens</p>)}</div>)}
  {s.recommendation&&<button disabled={!!busy} onClick={()=>run('select',s.recommendation)}>Use {s.recommendation}</button>}
  </article>}
@@ -83,6 +83,7 @@ function App(){
   pick('Chat')
  }}>Prepare design fix</button>}
  {s.views?.map(v=><div key={v.width}><h2>{v.width} px · {v.overflow?'Horizontal overflow':'Fits width'} · {v.violations.length} accessibility rules flagged</h2>
+ {v.checks.map(c=><p key={c.name}>{c.name} · {c.pass?'Passed':'Failed'}</p>)}
  {v.violations.map(a=><p key={a.help}>{a.help} ({a.count})</p>)}
  <img style={{maxWidth:'100%'}} alt={'Layout at '+v.width+' pixels'} src={v.image}/></div>)}
  </article>}
@@ -92,7 +93,25 @@ function App(){
  <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
  <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
  {s.memoryView&&<><p>{s.memoryView.files.length} indexed · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 5,000 entries'}</p>
+ <details><summary>Local MCP tools</summary>
+ <p>Read indexed paths once, with approval. Shows up to 50 results. Test suggestions check adjacent .test and .spec filenames only.</p>
+ <button disabled={!!busy} onClick={()=>run('mcp','folder_summary')}>Summarize folders</button>
+ <button disabled={!!busy} onClick={()=>run('mcp','test_candidates')}>Find unpaired sources</button>
+ {s.memoryView.report&&<pre>{s.memoryView.report}</pre>}</details>
+ <details><summary>Project skills ({s.memoryView.skills.filter(k=>k.enabled).length} enabled)</summary>
+ <p>Import by placing SKILL.md in a project folder and reindexing. Review up to 50 indexed skills. One matching enabled skill can guide direct edits. Changes require new approval.</p>
+ {s.memoryView.skills.map(k=><div className="event" key={k.file}><b>{k.file}</b>
+ {k.invalid?<p>Unsupported format. See WINDOWS.md for the required fields.</p>:<>
+ <h3>{k.name}</h3><p>{k.description}</p><pre>{k.body}</pre>
+ <button disabled={!!busy} onClick={()=>run('skill',JSON.stringify({file:k.file,stamp:k.stamp,enable:!k.enabled}))}>{k.enabled?'Disable':'Enable'} {k.name}</button></>}</div>)}</details>
  <input placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
+ <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('related',query)}>Search by meaning</button>
+ {busy==='related'&&<button onClick={()=>forge.run('cancel')}>Cancel search</button>}
+ <p>Local Qwen ranks up to 40 indexed paths and symbols within a 3 KB limit.</p>
+ {s.memoryView.related?.query===query&&<div><h2>Related files · {s.memoryView.related.searched} searched</h2>
+ {!s.memoryView.related.matches.length&&<p>No related files found.</p>}
+ {s.memoryView.related.matches.map(file=><button key={file} disabled={!!busy} onClick={()=>run('read',file)}>{file}</button>)}</div>}
+ <h2>Text matches</h2>
  {s.memoryView.files.filter(r=>(r.file+' '+r.outline).toLowerCase().includes(query.toLowerCase())).slice(0,100).map(r=><div className="event" key={r.file}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}</button><div>{r.outline}</div></div>)}</>}
  {s.context&&<p>Last direct edit · {s.context.length} related outlines · {s.cachedTokens||0} tokens reused from cache · {s.excludedBytes} bytes of other source files excluded</p>}
  </article>}
@@ -106,6 +125,17 @@ function App(){
  <input aria-label="Commit message" placeholder="Commit message" maxLength={120} value={message} onChange={e=>setMessage(e.target.value)}/>
  <button disabled={!!busy||level<2||!message.trim()} onClick={()=>run('commit',message)}>Commit locally</button></>}</>}
  <h2>Recent commits</h2><pre>{s.git.log||'No commits yet'}</pre></>}</article>}
+ {panel==='System'&&s.diagnostics&&<article>
+ <header><h2>Diagnostics</h2><button disabled={!!busy} onClick={()=>run('diagnostics')}>Check system</button></header>
+ <p>AbhiForge {s.diagnostics.version} · {s.diagnostics.packaged?'Packaged':'Development'} · Windows {s.diagnostics.platform}</p>
+ <p>SQLite {s.diagnostics.sqlite} · {s.diagnostics.ram} MiB available · Main process {s.diagnostics.rss} MiB · Uptime {s.diagnostics.uptime}s</p>
+ <h2>Encrypted history backups</h2>
+ <p>Includes project notes, conversation, proposals and edit checkpoints. Source files and credentials are excluded from the backup scope. Use the same Windows account to recover.</p>
+ <button disabled={!!busy} onClick={()=>run('backup')}>Back up history</button>
+ <p>Local backups across projects. Only a matching project can be restored.</p>
+ {s.diagnostics.backups.map(id=><div key={id} className="event"><div>{new Date(Number(id.slice(0,13))).toLocaleString()}</div><div>{id.slice(14,22)}</div>
+ <button disabled={!!busy} onClick={()=>run('recover',id)}>Recover history</button></div>)}
+ </article>}
  {panel==='Activity'&&<article><h2>Recent project activity</h2><p>Latest 100 actions · Local time</p>
  {s.audit?.map(row=><div key={row.id} className="event"><time>{new Date(row.at).toLocaleString()}</time><b>{row.action}</b><div>{row.outcome}</div></div>)}</article>}
  {panel==='Chat'&&<><article>

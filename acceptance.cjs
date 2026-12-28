@@ -13,7 +13,7 @@ const head=git('rev-parse','HEAD')
 fs.writeFileSync(path.join(dir,'sum.test.cjs'),"require('node:assert').equal(require('./sum.cjs')(3,2),5)")
 let app,page
 async function launch(){
- app=await _electron.launch({args:['--user-data-dir='+path.join(dir,'profile'),'.']})
+ app=await require('./launch-test.cjs').launch(dir)
  page=await app.firstWindow()
  console.log(dir);page.setDefaultTimeout(15000);page.on('pageerror',e=>console.log(e.stack))
  await app.evaluate(({dialog},dir)=>{
@@ -184,7 +184,7 @@ async function check(){
  await page.locator('[role=status]').filter({hasText:'Tests passed'}).waitFor()
  await page.getByText(/Fix addition/).waitFor()
  await click('Memory')
- await page.getByText(/indexed/).waitFor()
+ await page.getByText(/^3 indexed · \d+ updated/).waitFor()
  assert.equal(await page.getByLabel('Project notes').inputValue(),'Preserve named exports')
  await click('Chat')
  assert.equal(await page.getByLabel('Project permission').inputValue(),'Restricted autonomous')

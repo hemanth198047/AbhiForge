@@ -1,1 +1,1 @@
-Phase 6 bounded team milestone verified. Next release engineering. Keep direct Ollama and FreeLLMAPI unchanged. User master prompt remains local.
+﻿Phase 7 partial | Windows x64 0.3.0 built locally. Unpacked app verified with Ollama 0.40.26. Includes local Qwen relevance ranking, opt-in project skills, in-process MCP project tools, HTML control checks and nine benchmark tasks per verified model. Installer matches build metadata but is unsigned. See RELEASE.md. No production release, tag or push. Keep inference local. MASTER_PROMPT.md remains local.

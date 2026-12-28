@@ -1,0 +1,47 @@
+# AbhiForge 0.3.0 for Windows x64
+
+## Local test build
+
+The installer is unsigned. Use only a build whose origin you trust. No auto-update service is enabled. Do not bypass Windows security warnings. The portable application is the entire release/win-unpacked directory. Keep its resources together.
+
+Use a standard Windows account, local Ollama and Git for Windows in its standard Program Files location. No WSL, Docker or cloud account is needed. Open a disposable Git folder first. Do not choose a drive root or a sensitive repository. Permissions on approved tests are those of the Windows account. This build has no OS-level sandbox for approved commands.
+
+## Startup and diagnosis
+
+Start Ollama and use ollama list. The tested tags are qwen2.5-coder:14b and llama3.2:1b. Only exact digests from inference.cjs are supported. No models are downloaded automatically. Verify a model's license and storage needs before choosing to install one. Models shows memory use and routing. OpenCode requires local Qwen. Leave FreeLLMAPI disconnected unless you want catalog checks.
+
+Open System after selecting a project to check SQLite integrity, available system RAM and app memory. If a file is missing, check the extension, 6 KB limit, project boundaries, ignore rules and UTF-8 encoding. Review Activity for permission failures. The app stores source snippets in the local Windows user profile. Avoid secrets. Treat preview and static checks as limited automated evidence.
+
+## Search, skills and local tools
+
+Under Memory, type a question and select Search by meaning. Local Qwen ranks up to 40 paths and symbol summaries in a 3 KB candidate window. Text matching still works offline. Reindex after changing files. Local MCP tools report folder counts and identify JS/TS sources without adjacent .test or .spec files. The built-in server receives indexed paths in memory only after approval. It cannot measure actual test coverage.
+
+To import a project skill, add a file such as guides/billing/SKILL.md. Use the following plain text format with the two fields in order, a lowercase hyphenated name of at most 64 characters, a single-line description of at most 240 characters and guidance of at most 1200 characters.
+
+```markdown
+---
+name: billing
+description: Pricing invoices
+---
+Use integer cents for invoice calculations.
+```
+
+Reindex, expand Project skills and review the instructions before enabling. Matching uses words in the name and description. Only one approved matching skill is included in a direct edit. Skills cannot grant tool access. Changes invalidate approval for the changed content. Disable a skill to revoke its grant. Grants are separate from history backups.
+
+Quality checks the first visible enabled checkbox, disclosure and editable text field when present at both widths. These are scripted DOM interactions. Page scripts remain disabled.
+
+## Back up and recover
+
+Back up the actual source tree separately using Git and your preferred file backup. System → Back up history protects per-project sessions, saved notes, pending proposals and edit checkpoints with Electron safeStorage on Windows. Copy the backups folder under %APPDATA%/AbhiForge to an appropriate private location. Recovery requires the original Windows account and matching project path. Keep the Windows user profile and encryption material. Backups cannot replace source control. Local history in sessions.sqlite is not encrypted at rest by the application.
+
+System → Recover history asks for confirmation, first creates a safety backup and resets project access to Read only. It does not revert your working tree. Reindex on Memory after recovery. Before a version change, close AbhiForge and make a private copy of the entire profile and project.
+
+## Updates
+
+No signing identity or trusted update feed is configured. This build cannot authenticate a newer publisher automatically. For this development version, update from the locally reviewed Git checkout and rebuild using npm.cmd ci followed by npm.cmd run package. For future signed releases, verify Authenticode and the expected publisher independently before installation. Checksums only detect file changes if obtained through a trusted channel. Never run an unverified downloaded updater.
+
+## Reproduce
+
+After packaging, run `.\verify-release.ps1 -LocalBuild` from the checkout to compare the setup filename, size and SHA-512 with latest.yml and report both executable signatures. This local check accepts unsigned builds and cannot establish publisher identity. For distribution checks run `.\verify-release.ps1 -SignerSha256 $pin` with a separately trusted SHA-256 fingerprint of the signing certificate. Both executables must have valid timestamped signatures from that signer. This check does not install anything or authorize an update.
+
+Use Node 24 on Windows. Run npm.cmd ci, npm.cmd run build, then npm.cmd test -- --gateway with the local services running. The acceptance suite creates disposable .evidence-* directories. npm.cmd run package builds locally without publishing. Keep setup artifacts out of Git. In PowerShell, set $env:ABHIFORGE_PACKAGED='1' before running the tests to exercise release/win-unpacked/AbhiForge.exe. Remove this variable for development runs.

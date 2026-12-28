@@ -3,7 +3,7 @@ AbhiForge
 
 ## Windows local workflow
 
-Use Node 24, Git and running Ollama with the installed qwen2.5-coder:14b digest pinned in main.cjs. Run npm.cmd ci then npm.cmd start. Run npm.cmd run build before npm.cmd test. Tests generate isolated .evidence-* Git workspaces, profiles and screenshots.
+Use Node 24, Git and running Ollama with the installed qwen2.5-coder:14b digest pinned in inference.cjs. Run npm.cmd ci then npm.cmd start. Run npm.cmd run build before npm.cmd test. Tests generate isolated .evidence-* Git workspaces, profiles and screenshots.
 
 Open a trusted folder, select a small source file in the explorer, describe a change and review the diff. Approve replacement only after review. Run tests executes node --test with account privileges. Keep backups. Prompts, selected source and replies persist locally in the Electron userData SQLite database. Avoid sensitive files and secrets. FreeLLMAPI is used only for authenticated catalog checks.
 
@@ -47,6 +47,8 @@ Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog.
 
 ## Memory
 
+See [Windows guide](WINDOWS.md) for local search by meaning, project skills, read-only MCP tools and encrypted history recovery.
+
 Memory indexes up to 5,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
 
 Direct edits can include the first 500 characters of project notes and up to four matching file outlines. File hashes are rechecked before use. Exact replies can be reused for one hour with matching project, model, prompt, source and supplied context. At most 50 replies remain in local storage. Cached edits require the same review and approval.
@@ -61,4 +63,4 @@ For a static HTML file, select Check layout to capture Chromium views at 390 and
 
 In Team, choose Restricted autonomous for a bounded local run. Enter a task, select a role and specify up to three existing eligible project files on separate lines. Qwen plans, proposes each edit, and reviews the results in separate calls. These roles share one model, so use human review before applying changes. No proposal writes files automatically. Run tests after approval.
 
-Run benchmark measures three small tasks per eligible model. It parses answers without executing generated code. The Adaptive profile ranks eligible results by passed checks and then time. These checks measure a narrow sample, not general coding ability.
+Run benchmark measures nine short tasks per eligible model. It parses answers without executing generated code. The Adaptive profile ranks eligible results by passed checks and then time. These checks measure a narrow sample, not general coding ability.

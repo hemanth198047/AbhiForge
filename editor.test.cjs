@@ -5,7 +5,7 @@ test('language files and dirty close guard',async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))
  const files=['go','rs','cs','sh','sql','xml','md','yaml'].map(x=>'demo.'+x)
  for(const file of files)fs.writeFileSync(path.join(root,file),'sample')
- const app=await _electron.launch({args:['--user-data-dir='+path.join(root,'profile'),'.']})
+ const app=await require('./launch-test.cjs').launch(root)
  try{
   const page=await app.firstWindow()
   await app.evaluate(({dialog},root)=>{

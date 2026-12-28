@@ -15,7 +15,7 @@ test('live desktop preview detects then verifies an improved layout',async()=>{
  const file=path.join(root,'page.html')
  fs.writeFileSync(file,'<html lang="en"><title>Example</title><main style="width:880px"><img><h1>Demo</h1></main><script>document.querySelector("main").remove()</script></html>')
  fs.writeFileSync(path.join(root,'bad.js'),'const unused=42')
- const app=await _electron.launch({args:['--user-data-dir='+path.join(root,'profile'),'.']})
+ const app=await require('./launch-test.cjs').launch(root)
  try{
   await app.evaluate(({dialog},root)=>{dialog.showOpenDialog=async()=>({filePaths:[root]});dialog.showMessageBox=async()=>({response:1})},root)
   const page=await app.firstWindow()

@@ -4,7 +4,7 @@ const path=require('node:path')
 const {createInterface}=require('node:readline')
 const {once}=require('node:events')
 const os=require('node:os')
-const exe=path.join(__dirname,'node_modules','opencode-windows-x64','bin','opencode.exe')
+const exe=path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'),'node_modules','opencode-windows-x64','bin','opencode.exe')
 const model='qwen2.5-coder:14b'
 
 function environment(home){

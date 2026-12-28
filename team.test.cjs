@@ -12,7 +12,7 @@ test('live local team plans, edits two files, reviews, waits for approval and pa
  console.log(root)
  for(const f of ['left','right'])fs.writeFileSync(path.join(root,f+'.cjs'),'module.exports = 1\n')
  fs.writeFileSync(path.join(root,'check.test.cjs'),"for(const f of ['left','right'])require('node:assert').equal(require('./'+f+'.cjs'),2)")
- const app=await _electron.launch({args:['--user-data-dir='+path.join(root,'profile'),'.']})
+ const app=await require('./launch-test.cjs').launch(root)
  try{
   await app.evaluate(({dialog},root)=>{dialog.showOpenDialog=async()=>({filePaths:[root]});dialog.showMessageBox=async()=>({response:1})},root)
   const page=await app.firstWindow()
@@ -38,6 +38,9 @@ test('live local team plans, edits two files, reviews, waits for approval and pa
   await click('Run benchmark')
   await page.getByText(/JSON · /).first().waitFor({timeout:300000})
   assert.equal(await page.getByText(/JSON · /).count(),2)
+  for(const language of ['Python','SQL','TypeScript','Go','Rust','Java']){
+   assert.equal(await page.getByText(new RegExp('^'+language+' · ')).count(),2)
+  }
   await page.screenshot({path:path.join(root,'team.png')})
   const best=await page.getByRole('button',{name:/^Use /}).innerText()
   await click('Models')

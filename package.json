@@ -1,1 +1,90 @@
-{"name":"abhiforge","private":true,"version":"0.1.0","main":"main.cjs","scripts":{"build":"tsc && node build.cjs","start":"npm run build && electron .","test":"node acceptance.cjs"},"dependencies":{"@axe-core/playwright":"4.14.1","@babel/parser":"7.29.21","@eslint/js":"10.0.1","@radix-ui/react-label":"2.1.23","@types/node":"24.19.5","@types/react":"19.3.4","@types/react-dom":"19.3.0","@xterm/addon-fit":"0.11.0","@xterm/xterm":"6.0.0","axe-core":"4.14.1","diff":"10.0.1","electron":"45.8.2","esbuild":"0.28.2","eslint":"10.17.0","ignore":"7.0.18","monaco-editor":"0.58.0","opencode-windows-x64":"1.19.6","playwright":"1.66.1","react":"19.3.1","react-dom":"19.3.1","typescript":"7.1.2"},"overrides":{"dompurify":"3.5.2"}}
+{
+  "name": "abhiforge",
+  "private": true,
+  "version": "0.3.0",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "tsc && node build.cjs",
+    "start": "npm run build && electron .",
+    "test": "node acceptance.cjs",
+    "package": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "package:signed": "npm run build && electron-builder --win nsis --x64 --publish never -c.win.signExecutable=true -c.forceCodeSigning=true"
+  },
+  "dependencies": {
+    "@babel/parser": "7.29.21",
+    "@eslint/js": "10.0.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "ignore": "7.0.18",
+    "opencode-windows-x64": "1.19.6",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "dompurify": "3.5.2",
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    },
+    "tar": "8.2.2",
+    "minimatch@>=7 <11.0.8": "11.0.28"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@radix-ui/react-label": "2.1.23",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "diff": "10.0.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.58.0",
+    "playwright": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2"
+  },
+  "description": "Local-first engineering workspace",
+  "author": "Hemanth Kumar Kaluvagunta",
+  "license": "MIT",
+  "productName": "AbhiForge",
+  "build": {
+    "appId": "dev.abhiforge.desktop",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "*.cjs",
+      "!*.test.cjs",
+      "!launch-test.cjs",
+      "!acceptance.cjs",
+      "!build.cjs",
+      "LICENSE",
+      "README.md",
+      "index.html",
+      "style.css",
+      "WINDOWS.md"
+    ],
+    "asarUnpack": [
+      "node_modules/opencode-windows-x64/**"
+    ],
+    "extraResources": ["WINDOWS.md"],
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "signExecutable": false,
+      "icon": "abhiforge.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false
+    },
+    "artifactName": "AbhiForge-${version}-x64-Setup.exe"
+  }
+}

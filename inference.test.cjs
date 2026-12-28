@@ -3,14 +3,20 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const {eligible,routes,ledger,installed,load}=require('./inference.cjs')
 const models=['qwen2.5-coder:14b','llama3.2:1b']
-test('unknown, remote, unpinned and paid routes never dispatch',async()=>{
+test('unknown, remote, unpinned and paid routes never dispatch',async t=>{
  for(const name of ['auto','paid','unknown','free-router'])assert.throws(()=>routes(models,name,'Quality'))
  assert.equal(eligible({name:models[0],digest:'wrong'}),false)
  assert.equal(eligible({name:models[1],digest:'baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878',remote_host:'remote'}),false)
  assert.deepEqual(routes([...models,'unknown'],models[0],'Fast'),models.slice().reverse())
  assert.deepEqual(routes([models[1]],models[0],'Manual'),[])
  assert.deepEqual(routes([models[1]],models[0],'Fallback'),[models[1]])
- await assert.rejects(load('auto',true),/Ineligible/)
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(url)
+  return Response.json({models:[{name:models[0],digest:'wrong'}]})
+ })
+ for(const name of ['auto',models[0]])await assert.rejects(load(name,true),/Ineligible/)
+ assert.ok(calls.every(url=>url==='http://127.0.0.1:11434/api/tags'))
 })
 test('bounded retry and cancellation with injected first route failure',async()=>{
  const db=new DatabaseSync(':memory:'),stats=ledger(db),abort=new AbortController()
