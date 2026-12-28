@@ -3,6 +3,26 @@ const assert=require('node:assert/strict')
 const {DatabaseSync}=require('node:sqlite')
 const {eligible,routes,ledger,installed,load}=require('./inference.cjs')
 const models=['qwen2.5-coder:14b','llama3.2:1b']
+test('daily caps survive ledger restart, isolate projects and count retry attempts',async()=>{
+ const db=new DatabaseSync(':memory:'),first=ledger(db),signal=new AbortController().signal
+ first.configure('demo',1)
+ let attempts=0
+ await assert.rejects(first.run('demo',models,signal,async()=>{
+  attempts++
+  throw Object.assign(Error('offline'),{retryable:true})
+ }),/Daily direct/)
+ assert.equal(attempts,1)
+ const next=ledger(db)
+ assert.equal(next.budget('demo').limit,1)
+ assert.equal(next.budget('demo',next.budget('demo').reset).attempts,0)
+ assert.throws(()=>next.configure('demo',-1))
+ await next.run('other',models,signal,async()=>({input:10,output:2}))
+ assert.equal(next.budget('other').tokens,12)
+ next.configure('demo',0)
+ await next.run('demo',models,signal,async()=>({}))
+ assert.equal(next.budget('demo').attempts,2)
+ db.close()
+})
 test('unknown, remote, unpinned and paid routes never dispatch',async t=>{
  for(const name of ['auto','paid','unknown','free-router'])assert.throws(()=>routes(models,name,'Quality'))
  assert.equal(eligible({name:models[0],digest:'wrong'}),false)

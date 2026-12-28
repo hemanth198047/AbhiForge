@@ -77,7 +77,7 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
- return {...state,roles,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model}){
  const instruction=prompt
@@ -197,14 +197,19 @@ app.whenReady().then(()=>{
    memoryView.related={query:value,...await workers.related(state.root,memoryView.files,value,controller.signal)}
   }
  }
- if(['resources','route','load','unload'].includes(action)){
+ if(['resources','budget','route','load','unload'].includes(action)){
+  if(action==='budget'){
+   if(typeof value!=='string'||!/^\d{1,6}$/.test(value))throw Error('Enter a whole number')
+   usage.configure(state.root,Number(value))
+  }
   if(action==='route'){
    if(!state.root||!['Manual','Fallback','Quality','Fast','Adaptive'].includes(value))throw Error('Unknown routing profile')
    state.routing=value
    save()
   }
   if(['load','unload'].includes(action)&&await approve('Change local model residency?',String(value)+' · '+action+' in Ollama. Other applications may share this model.'))await inference.load(value,action==='load')
-  inventory=await inference.diagnostics()
+  inventory=await inference.diagnostics().catch(()=>null)
+  if(connected&&action==='resources')gateway=await catalog()
  }
  if(['git','stage','commit'].includes(action)){
   directory(state.root,'')

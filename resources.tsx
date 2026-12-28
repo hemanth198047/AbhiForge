@@ -1,5 +1,6 @@
 import {useState} from 'react'
 export type Resources={
+ budget?:{attempts:number,tokens:number,limit:number,reset:number}
  inventory?:{name:string,bytes:number,format?:string,context?:number,vram:number,eligible:boolean}[]
  usage?:{model:string,requests:number,completed:number,input:number|null,output:number|null,latency:number}[]
  routing?:string
@@ -13,11 +14,20 @@ const explanation:Record<string,string>={
  Fast:'Prefer smaller Llama, then Qwen if unavailable.'
 }
 export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v?:string)=>void,level:number}){
+ const [limit,setLimit]=useState('')
  const [filter,set]=useState('')
  const entries=s.gateway?.entries?.filter(m=>m.name.toLowerCase().includes(filter.toLowerCase()))||[]
  return <article>
  <header><h2>Free AI Resource Hub</h2><button disabled={busy} onClick={()=>run('resources')}>Scan Ollama</button></header>
- <p>Zero cost · Only verified local models can receive prompts.</p>
+ <h2>Provider setup</h2>
+ <ol><li>{s.inventory===null?'Start Ollama on localhost port 11434, then scan again.':s.inventory?'Ollama responded.':'Scan Ollama to check the local service.'}</li>
+ <li>{s.inventory?.some(m=>m.eligible)?'Verified locally: '+s.inventory.filter(m=>m.eligible).map(m=>m.name).join(', '):'Check that qwen2.5-coder:14b or llama3.2:1b is installed with the expected digest. Remote models cannot run.'}</li>
+ <li>Choose a routing policy below. FreeLLMAPI is optional and only reads catalog data. Use the sidebar to connect or disconnect it.</li></ol>
+ {s.budget&&<><h2>Daily project budget</h2>
+ <p>{s.budget.attempts} attempts · {s.budget.tokens} reported tokens · {s.budget.limit?Math.max(0,s.budget.limit-s.budget.attempts)+' attempts left':'Unlimited attempts'}</p>
+ <p>Resets {new Date(s.budget.reset).toLocaleString()}. Every direct Ollama generation counts, including retries and failures. OpenCode, cache hits and model loading are excluded.</p>
+ <label>Daily attempt limit <input aria-label="Daily attempt limit" type="number" min="0" max="100000" placeholder={String(s.budget.limit)} value={limit} onChange={e=>setLimit(e.target.value)}/></label>
+ <button disabled={busy||!limit} onClick={()=>run('budget',limit)}>Set limit</button> <small>0 disables the limit.</small></>}
  <label>Generation routing <select aria-label="Generation routing" value={s.routing||'Manual'} disabled={busy} onChange={e=>run('route',e.target.value)}>{Object.keys(explanation).map(p=><option key={p}>{p}</option>)}</select></label>
  <p>{explanation[s.routing||'Manual']} Choosing a model in Chat switches to Manual.</p>
  <h2>Direct Ollama usage · This project</h2>

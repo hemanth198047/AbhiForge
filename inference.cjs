@@ -39,23 +39,43 @@ function routes(models,requested,profile){
 }
 function ledger(db){
  db.exec('CREATE TABLE IF NOT EXISTS usage(root TEXT,model TEXT,at INTEGER,elapsed INTEGER,input INTEGER,output INTEGER,result TEXT)')
+ db.exec('CREATE TABLE IF NOT EXISTS budgets(root TEXT PRIMARY KEY,cap INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS usage_day ON usage(root,at)')
+ const cap=db.prepare('SELECT cap FROM budgets WHERE root=?')
+ const daily=db.prepare('SELECT COUNT(*) attempts,coalesce(sum(input),0)+coalesce(sum(output),0) tokens FROM usage WHERE root=? AND at>=? AND at<?')
+ function budget(root,now=Date.now()){
+  const start=Math.floor(now/86400000)*86400000,reset=start+86400000
+  return {...daily.get(root,start,reset),reset,limit:cap.get(root)?.cap||0}
+ }
  const insert=db.prepare('INSERT INTO usage VALUES(?,?,?,?,?,?,?)')
  const summary=db.prepare("SELECT model, count(*) requests, sum(result='ok') completed, sum(input) input, sum(output) output, round(avg(elapsed)) latency FROM usage WHERE root=? GROUP BY model")
  return {
+  budget,
+  configure(root,limit){
+   if(!root||!Number.isSafeInteger(limit)||limit<0||limit>100000)throw Error('Expected daily limit from 0 to 100000')
+   db.prepare('INSERT OR REPLACE INTO budgets VALUES(?,?)').run(root,limit)
+  },
   summary:root=>root?summary.all(root):[],
   async run(root,candidates,signal,call){
    for(const model of candidates){
     signal.throwIfAborted()
     if(!pins.has(model))throw Error('Blocked route')
     const start=Date.now()
-    let response
+    let response,id
+    db.exec('BEGIN IMMEDIATE')
+    try{
+     const {limit,attempts}=budget(root,start)
+     if(limit&&attempts>=limit)throw Error('Daily direct request limit reached. Check Models.')
+     id=insert.run(root,model,start,0,null,null,'started').lastInsertRowid
+     db.exec('COMMIT')
+    }catch(err){db.exec('ROLLBACK');throw err}
+    const finish=db.prepare('UPDATE usage SET elapsed=?,input=?,output=?,result=? WHERE rowid=?')
     try{response=await call(model)}
     catch(err){
-     insert.run(root,model,start,Date.now()-start,null,null,signal.aborted?'cancelled':'failed')
+     finish.run(Date.now()-start,null,null,signal.aborted?'cancelled':'failed',id)
      if(signal.aborted||!err.retryable)throw err
      continue
     }
-    insert.run(root,model,start,Date.now()-start,response.input??null,response.output??null,'ok')
+    finish.run(Date.now()-start,response.input??null,response.output??null,'ok',id)
     return {...response,model}
    }
    throw Error('No local route available. Check Ollama and refresh connections.')
