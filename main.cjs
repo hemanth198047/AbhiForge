@@ -141,6 +141,11 @@ app.whenReady().then(()=>{
   const os=require('node:os')
   diagnostics={backups:backups.list(),version:app.getVersion(),packaged:app.isPackaged,ram:Math.round(os.freemem()/1048576),rss:Math.round(process.memoryUsage().rss/1048576),sqlite:db.prepare('PRAGMA quick_check').get().quick_check,platform:os.release(),uptime:Math.round(process.uptime())}
  }
+ if(action==='plan'){
+  directory(state.root,'')
+  state.tasks=require('./planning.cjs').update(state.tasks||[],value,roles)
+  save()
+ }
  if(action==='benchmark'||action==='team'){
   directory(state.root,'')
   controller=new AbortController()
@@ -307,11 +312,12 @@ app.whenReady().then(()=>{
   state.status='Checkpoint restored'
   save()
  }
- if(action==='test'||action==='terminal'){
-  const command=action==='test'?'node --test':value
+ if(action==='repair'&&(!state.file||state.after||Buffer.byteLength(state.before)>6000||!(await installed()).includes('qwen2.5-coder:14b')))throw Error('Select a file up to 6 KB with no pending changes and start local Qwen')
+ if(action==='test'||action==='terminal'||action==='repair'){
+  const command=action==='terminal'?value:'node --test'
   if(!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
   directory(state.root,'')
-  if(await approve('Run '+command+'?',state.root+'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.')){
+  if(await approve(action==='repair'?'Run tests and propose one local fix if they fail?':'Run '+command+'?',state.root+'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.')){
    directory(state.root,'')
    controller=new AbortController()
    const result=await execute(state.root,command,controller.signal,action==='terminal'?chunk=>{if(!win.isDestroyed())win.webContents.send('terminal',chunk)}:null)
@@ -319,8 +325,12 @@ app.whenReady().then(()=>{
    if(action==='terminal')terminal={...result,command}
    else{
     state.status=result.ok?'Tests passed':'Tests failed'
-    state.messages.push({role:state.status,text:result.text.slice(-3000)})
+    state.messages.push({role:state.status,text:risky(result.text)?'Output withheld for possible credentials':result.text.slice(-3000)})
     save()
+    if(action==='repair'&&!controller.signal.aborted){
+     const prompt=require('./planning.cjs').repair(result)
+     if(prompt)await generate({prompt,model:'qwen2.5-coder:14b'})
+    }
    }
   }
  }

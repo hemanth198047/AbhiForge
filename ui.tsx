@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,linted:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,linted:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
@@ -12,6 +12,7 @@ function App(){
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
  const [task,assign]=useState(''),[role,choose]=useState('Backend engineer'),[targets,target]=useState('')
  const [notes,note]=useState(''),[query,search]=useState('')
+ const [secondReview,setSecondReview]=useState(false)
  const [message,setMessage]=useState('')
  const level=s.levels?.indexOf(s.permission||'')??0
  const end=useRef<HTMLDivElement>(null)
@@ -22,7 +23,7 @@ function App(){
  try{const next=await forge.run(a,v);set(next)
  if(a==='index'||a==='notes')note(next.notes||'')
  if(a==='open'){search('');target('');assign('')}
- if(['team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
+ if(['repair','team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
  if(a==='propose')edit('')
  if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
  catch(e){warn(String(e))}
@@ -46,6 +47,7 @@ function App(){
  <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
  <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
+ {level===3&&panel==='Chat'&&<button disabled={!!busy||!s.file||!!s.after} onClick={()=>run('repair')}>Test and propose fix</button>}
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
  {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
@@ -56,13 +58,20 @@ function App(){
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
  {panel==='Team'&&<article>
- <h2>Local team</h2><p>One planning pass, up to eight file proposals (6 KB each), then a review. Each pass uses local Qwen. No automatic writes.</p>
+ <h2>Local team</h2><p>One planning pass, up to eight file proposals (6 KB each), then a review. Local Qwen plans and edits. No automatic writes.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
  <textarea className="notes" aria-label="Target files" placeholder="Project-relative paths, one per line" value={targets} onChange={e=>target(e.target.value)}/>
- <button disabled={level!==3||!!busy||!task.trim()||!targets.trim()} className="primary" onClick={()=>run('team',JSON.stringify({role,task,files:targets.split('\n').map(x=>x.trim()).filter(Boolean)}))}>Plan and propose</button>
+ <button disabled={level!==3||!!busy||!task.trim()||!targets.trim()} className="primary" onClick={()=>run('team',JSON.stringify({role,task,secondReview,files:targets.split('\n').map(x=>x.trim()).filter(Boolean)}))}>Plan and propose</button>
  {level!==3&&<p>Select Restricted autonomous to enable proposals.</p>}
+ <label><input type="checkbox" checked={secondReview} disabled={!!busy} onChange={e=>setSecondReview(e.target.checked)}/> Use local Llama for independent review</label>
+ <h2>Project tasks</h2>
+ <button disabled={!!busy||!task.trim()} onClick={()=>run('plan',JSON.stringify({role,task,files:targets.split('\n').map(f=>f.trim()).filter(Boolean)}))}>Save task</button>
+ {s.tasks?.map(t=><div key={t.id}><p>{t.task}</p>
+ <select disabled={!!busy} aria-label={'Status of '+t.task} value={t.status} onChange={e=>run('plan',JSON.stringify({id:t.id,status:e.target.value}))}>{['Planned','Active','Done'].map(v=><option key={v}>{v}</option>)}</select>
+ <button disabled={!!busy} onClick={()=>{assign(t.task);choose(t.role);target(t.files.join('\n'))}}>Load task</button>
+ <button disabled={!!busy} onClick={()=>run('plan',JSON.stringify({id:t.id,status:'Remove'}))}>Remove task</button></div>)}
  <h2>Model benchmark</h2><p>Nine short checks per verified local model. Rank by passed checks, then total time. Results stay in this project.</p>
  <button disabled={!!busy} onClick={()=>run('benchmark')}>Run benchmark</button>
  {s.benchmarked&&<p>{new Date(s.benchmarked).toLocaleString()}</p>}
@@ -160,7 +169,7 @@ function App(){
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
  {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
- {busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
+ {busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

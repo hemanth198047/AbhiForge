@@ -1,1 +1,1 @@
-﻿Phase 8 | Expand editing, checkpoint capacity and repository search. Local inference only. Unsigned 0.3.0 is the prior build. See TEST_STATUS and TASKS for scope and remaining work.
+﻿Phase 9 | Persist project tasks and add approval-gated test repair and optional Llama review. Local inference only. Unsigned 0.3.0 is the prior build. See TEST_STATUS and TASKS for scope and remaining work.
