@@ -1,7 +1,7 @@
 {
   "name": "abhiforge",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "main": "main.cjs",
   "scripts": {
     "build": "tsc && node build.cjs",
@@ -71,7 +71,9 @@
     "asarUnpack": [
       "node_modules/opencode-windows-x64/**"
     ],
-    "extraResources": ["WINDOWS.md"],
+    "extraResources": [
+      "WINDOWS.md"
+    ],
     "npmRebuild": false,
     "win": {
       "target": "nsis",

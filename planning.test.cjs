@@ -25,6 +25,10 @@ test('task survives restart, failed tests produce a reviewed fix',async()=>{
    if(!step){
     await click('Open project')
     await page.getByLabel('Project permission').selectOption('Restricted autonomous')
+    if(process.env.ABHIFORGE_DOCKER==='1'){
+     await page.getByLabel('Isolate tests').click()
+     await page.getByText('Docker tests',{exact:true}).waitFor()
+    }
     await click('add.cjs')
     await click('Team')
     await page.getByLabel('Task',{exact:true}).fill('Fix addition')
@@ -35,6 +39,7 @@ test('task survives restart, failed tests produce a reviewed fix',async()=>{
     await click('Team')
     assert.equal(await page.getByLabel('Status of Fix addition').inputValue(),'Active')
     await click('Chat')
+    if(process.env.ABHIFORGE_DOCKER==='1')assert.ok(await page.getByLabel('Isolate tests').isChecked())
     await click('Test and propose fix')
     await page.getByText('Apply changes').waitFor({timeout:180000})
     assert.equal(fs.readFileSync(file,'utf8'),source)

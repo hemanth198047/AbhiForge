@@ -40,6 +40,8 @@ app.whenReady().then(()=>{
  db.exec('CREATE TABLE IF NOT EXISTS proposals(root TEXT,file TEXT,before TEXT,after TEXT,PRIMARY KEY(root,file))')
  const pending=()=>state.root?db.prepare('SELECT file FROM proposals WHERE root=? ORDER BY file').all(state.root).map(r=>r.file):[]
  const backups=require('./recovery.cjs').recovery(db,app.getPath('userData'),require('electron').safeStorage)
+ db.exec('CREATE TABLE IF NOT EXISTS isolated_projects(root TEXT PRIMARY KEY)')
+ const isolationEnabled=()=>!!state.root&&!!db.prepare('SELECT 1 FROM isolated_projects WHERE root=?').get(state.root)
  const history=require('./checkpoints.cjs').checkpoints(db,read)
  db.exec('CREATE TABLE IF NOT EXISTS sessions(root TEXT PRIMARY KEY, data TEXT)')
  let state=JSON.parse(db.prepare('SELECT data FROM sessions ORDER BY rowid DESC LIMIT 1').get()?.data||'{"messages":[]}')
@@ -77,9 +79,9 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
- return {...state,roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...commands.keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...new Set([...commands.keys(),...(isolationEnabled()?['python -m unittest discover']:[])])],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
- async function generate({prompt,model}){
+ async function generate({prompt,model},repairing=false){
  const instruction=prompt
  controller=new AbortController()
  if(!state.file||typeof prompt!=='string'||!prompt.trim()||prompt.length>1000) throw Error('Check model and instruction')
@@ -112,9 +114,16 @@ app.whenReady().then(()=>{
  if(read(state.root,state.file)!==before)throw Error('Source changed during generation')
  model=result.model
  state.tokens=result.cached?null:result.output
- let replacement=result.text.replace(/^\x60{3}\w*\r?\n/,'').replace(/\n\x60{3}\s*$/,'').trimEnd()+'\n'
+ const response=result.text.replace(/^File ([^\r\n]+)\r?\n/, (line,name)=>name===state.file?'':line)
+ let replacement=response.replace(/^\x60{3}\w*\r?\n/,'').replace(/\n\x60{3}\s*$/,'').trimEnd()+'\n'
  if(before.includes('\r\n'))replacement=replacement.replace(/\r?\n/g,'\r\n')
- state.after=excerpt.merge(replacement)
+ const merged=excerpt.merge(replacement)
+ if(repairing&&/\.[cm]?js$/.test(state.file)){
+  try{require('@babel/parser').parse(merged,{sourceType:'unambiguous',allowReturnOutsideFunction:true})}
+  catch{throw Error('Repair rejected because of invalid JavaScript syntax')}
+ }
+ if(risky(merged))throw Error('Generated edit contains a possible credential')
+ state.after=merged
  state.status='Review required'
  state.messages.push({role:model,text:replacement})
  save()
@@ -140,6 +149,11 @@ app.whenReady().then(()=>{
   }
   const os=require('node:os')
   diagnostics={backups:backups.list(),version:app.getVersion(),packaged:app.isPackaged,ram:Math.round(os.freemem()/1048576),rss:Math.round(process.memoryUsage().rss/1048576),sqlite:db.prepare('PRAGMA quick_check').get().quick_check,platform:os.release(),uptime:Math.round(process.uptime())}
+ }
+ if(action==='isolation'){
+  directory(state.root,'')
+  if(value==='on')db.prepare('INSERT OR IGNORE INTO isolated_projects VALUES(?)').run(state.root)
+  else if(value==='off'&&await approve('Allow tests on the Windows host?',state.root+'\nFuture approved tests may execute arbitrary code as your Windows user.'))db.prepare('DELETE FROM isolated_projects WHERE root=?').run(state.root)
  }
  if(action==='plan'){
   directory(state.root,'')
@@ -320,13 +334,23 @@ app.whenReady().then(()=>{
  if(action==='repair'&&(!state.file||state.after||Buffer.byteLength(state.before)>6000||!(await installed()).includes('qwen2.5-coder:14b')))throw Error('Select a file up to 6 KB with no pending changes and start local Qwen')
  if(action==='test'||action==='terminal'||action==='repair'){
   const command=action==='terminal'?value:'node --test'
-  if(!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
+  const sandboxed=isolationEnabled()&&['node --test','python -m unittest discover'].includes(command)
+  if(!sandboxed&&!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
   directory(state.root,'')
-  if(await approve(action==='repair'?'Run tests and propose one local fix if they fail?':'Run '+command+'?',state.root+'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.')){
+  if(await approve(action==='repair'?'Run tests and propose one local fix if they fail?':'Run '+command+'?',state.root+(sandboxed?'\nDocker Desktop, network disabled. Only indexed source for the chosen language is copied. Results cover this snapshot only.':'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.'))){
    directory(state.root,'')
    controller=new AbortController()
-   const result=await execute(state.root,command,controller.signal,action==='terminal'?chunk=>{if(!win.isDestroyed())win.webContents.send('terminal',chunk)}:null)
-   outcome=command+' · exit '+result.code
+   let result
+   if(sandboxed){
+    const runner=require('./isolation.cjs')
+    const language=command==='node --test'?'node':'python'
+    const stats=await index.scan(state.root)
+    if(stats.limited||stats.withheld)throw Error('Incomplete or sensitive index. Check Memory and Quality before isolated testing.')
+    const files=runner.snapshot(index.rows(state.root),file=>read(state.root,file),language)
+    result=await runner.isolated(language,files,controller.signal)
+    result.text='Docker snapshot · '+files.length+' files\n'+result.text
+   }else result=await execute(state.root,command,controller.signal,action==='terminal'?chunk=>{if(!win.isDestroyed())win.webContents.send('terminal',chunk)}:null)
+   outcome=(sandboxed?'Docker ':'')+command+' · exit '+result.code
    if(action==='terminal')terminal={...result,command}
    else{
     state.status=result.ok?'Tests passed':'Tests failed'
@@ -334,7 +358,7 @@ app.whenReady().then(()=>{
     save()
     if(action==='repair'&&!controller.signal.aborted){
      const prompt=require('./planning.cjs').repair(result)
-     if(prompt)await generate({prompt,model:'qwen2.5-coder:14b'})
+     if(prompt)await generate({prompt,model:'qwen2.5-coder:14b'},true)
     }
    }
   }

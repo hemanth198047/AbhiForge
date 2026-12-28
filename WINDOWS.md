@@ -1,4 +1,4 @@
-# AbhiForge 0.3.0 for Windows x64
+# AbhiForge 0.4.0 for Windows x64
 
 ## Local test build
 
@@ -47,3 +47,16 @@ After packaging, run `.\verify-release.ps1 -LocalBuild` from the checkout to com
 Use Node 24 on Windows. Run npm.cmd ci, npm.cmd run build, then npm.cmd test -- --gateway with the local services running. The acceptance suite creates disposable .evidence-* directories. npm.cmd run package builds locally without publishing. Keep setup artifacts out of Git. In PowerShell, set $env:ABHIFORGE_PACKAGED='1' before running the tests to exercise release/win-unpacked/AbhiForge.exe. Remove this variable for development runs.
 
 Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.
+
+## Project tasks, budgets and isolation
+
+Team saves tasks with file lists, role and status. Load a task to edit the assignment before running it. The optional Llama reviewer requires the pinned local model. Under Models set a daily direct generation attempt limit (UTC midnight reset). Failed attempts and retries count. OpenCode is separate. Cloud generation stays disabled.
+
+Host tests run with account permissions by default. At Approved commands or higher, turn on Isolate tests in the workspace header to use Docker Desktop Linux containers for Node tests, Python unittest discovery and the test-and-propose action. This setting persists per project independently of history recovery. Other commands, Git and OpenCode still run on Windows. Approve only trusted projects.
+
+Before enabling this option, install and start Docker Desktop and obtain the exact local images listed below. Runtime pulls are disabled. If unavailable, tests fail without switching to host mode.
+
+    docker --context desktop-linux pull node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    docker --context desktop-linux pull python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+
+Only indexed JS/CJS/MJS or Python sources enter temporary container storage. No working-tree mount, third-party dependencies, package manifests or external network. Snapshots are capped at 2,000 files and 8 MiB. The result covers only this subset. Run independent full-project CI before shipping. The container uses a non-root user, read-only root filesystem and resource limits. Test and propose fix performs one local attempt and stops at review. Approve or discard, then rerun tests.
