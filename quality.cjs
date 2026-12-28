@@ -5,7 +5,7 @@ function inspect(files,read){
  const {Linter}=require('eslint')
  const linter=new Linter()
  const issues=[],types={}
- let tests=0,linted=0
+ let tests=0,linted=0,parsed=0
  const graph=new Map()
  for(const {file} of files){
   const ext=path.extname(file).slice(1)
@@ -14,6 +14,13 @@ function inspect(files,read){
   let source
   try{source=read(file)}catch{continue}
   if(risky(source)){issues.push({file,rule:'Possible credential · value withheld'});continue}
+  if(['ts','tsx','jsx'].includes(ext)){
+   parsed++
+   try{
+    require('@babel/parser').parse(source,{sourceType:'unambiguous',plugins:[...(ext!=='jsx'?['typescript']:[]),...(ext!=='ts'?['jsx']:[])]})
+   }catch(err){issues.push({file,line:err.loc?.line,rule:'Check '+ext+' syntax'})}
+   continue
+  }
   if(!/^[cm]?js$/.test(ext))continue
   linted++
   const errors=linter.verify(source,{
@@ -31,7 +38,7 @@ function inspect(files,read){
    if(file<match&&graph.get(match)?.some(t=>t===file||t+'.js'===file))issues.push({file,rule:'Circular import with '+match})
   }
  }
- return {types,tests,linted,issues:issues.slice(0,200),count:issues.length}
+ return {types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
 }
 function exerciseControls(){
  const checks=[]
@@ -57,6 +64,18 @@ function exerciseControls(){
    control.value=before
    checks.push({name:'Text field focus and entry',pass})
   }
+ }
+ const email=document.querySelector('input[type=email]:required:enabled:not([readonly]):not([pattern])')
+ if(email&&email.willValidate&&email.checkVisibility()){
+  const before=email.value
+  email.value=''
+  const missing=email.validity.valueMissing
+  email.value='invalid'
+  const malformed=email.validity.typeMismatch
+  email.value='user@example.org'
+  const pass=missing&&malformed&&email.checkValidity()
+  email.value=before
+  checks.push({name:'Required email validation',pass})
  }
  return checks
 }

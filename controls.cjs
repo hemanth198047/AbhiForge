@@ -11,6 +11,11 @@ const commands=new Map([
    ...(name==='status'?['--short','--branch','--ignore-submodules=all']:['--stat','--no-ext-diff','--no-textconv','--ignore-submodules=all'])]
  ]])
 ])
+const python=process.env.LOCALAPPDATA&&['315','314','313','312','311'].flatMap(v=>[
+ path.join(process.env.LOCALAPPDATA,'Python','pythoncore-3.'+v.slice(1)+'-64','python.exe'),
+ path.join(process.env.LOCALAPPDATA,'Programs','Python','Python'+v,'python.exe')
+]).find(file=>require('node:fs').existsSync(file))
+if(python)commands.set('python -m unittest discover',[python,['-I','-B','-m','unittest','discover']])
 function allowed(permission,action){
  const level=levels.indexOf(permission)
  if(!actions.includes(action))return false

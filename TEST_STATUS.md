@@ -19,3 +19,4 @@ Packaged 0.3.0 npm.cmd test -- --gateway passed (.evidence-S2x2Cj) after narrowi
 Phase 8 | Build and 4 tests passed. Range boundaries, large checkpoint recovery, 6001 search candidates and eight proposals with a stub model.
 Phase 9 | Build passed. Live disposable desktop test restored task status after restart, failed test produced a local proposal, verified unchanged file before approval and passing rerun. Guardrails and simulated second-model routing passed.
 Phase 10 | Build and 7 focused tests passed including retry caps, UTC reset, ledger recreation, project isolation and permission checks.
+Phase 11 | Build and 8 tests passed. Python unittest failure and repair, TS and JSX syntax, five language test paths, email validity and native controls at both widths, live skills, MCP and search.

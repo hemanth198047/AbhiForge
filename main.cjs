@@ -187,7 +187,7 @@ app.whenReady().then(()=>{
   if(action==='skill')await skills.change(state.root,rows,value,approve)
   memoryView={...stats,skills:skills.list(state.root,rows),files:rows.map(({file,outline})=>({file,outline}))}
   if(action==='mcp'){
-   if(!['folder_summary','test_candidates'].includes(value))throw Error('Unknown project tool')
+   if(!['folder_summary','test_candidates','test_inventory'].includes(value))throw Error('Unknown project tool')
    if(await approve('Run '+value+'?', 'The built-in MCP server receives indexed project paths in memory for this request. No source contents, shell, network or write access.')){
     memoryView.report=await require('./project-tools.cjs').inspectProject(rows.map(r=>r.file),value)
    }

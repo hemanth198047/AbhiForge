@@ -16,7 +16,7 @@ test('local meaning search and isolated control checks at both widths',async()=>
  console.log(root)
  fs.writeFileSync(path.join(root,'ledger.js'),'export function calculateInvoiceTotal(){}')
  fs.writeFileSync(path.join(root,'theme.js'),'export function setBackgroundColor(){}')
- fs.writeFileSync(path.join(root,'page.html'),'<label>Accept<input type="checkbox"></label><details><summary>More</summary>Details</details><label>Find<input></label><script>document.body.remove()</script>')
+ fs.writeFileSync(path.join(root,'page.html'),'<label>Accept<input type="checkbox"></label><details><summary>More</summary>Details</details><label>Find<input></label><label>Email<input type="email" required></label><script>document.body.remove()</script>')
  fs.mkdirSync(path.join(root,'guides'))
  fs.writeFileSync(path.join(root,'guides','SKILL.md'),'---\nname: invoices\ndescription: Billing totals\n---\nUse integer cents.')
  const app=await require('./launch-test.cjs').launch(root)
@@ -28,7 +28,7 @@ test('local meaning search and isolated control checks at both widths',async()=>
   await click('page.html')
   await click('Quality')
   await click('Check layout')
-  for(const name of ['Checkbox toggle','Disclosure toggle','Text field focus and entry']){
+  for(const name of ['Checkbox toggle','Disclosure toggle','Text field focus and entry','Required email validation']){
    await page.getByText(name+' · Passed',{exact:true}).nth(1).waitFor()
   }
   await click('Memory')

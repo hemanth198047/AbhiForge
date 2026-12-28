@@ -2,3 +2,4 @@
 Phase 8 follow-up | Verify large real projects and live eight-file work. Team and OpenCode inputs remain bounded.
 Phase 9 follow-up | Repair stops at one proposal. Rerun tests after approval. Separate agent processes and parallel task scheduling remain open.
 Phase 10 follow-up | FreeLLMAPI discovery only. No verified free cloud quotas, no remote inference. Local caps exclude OpenCode.
+Phase 11 follow-up | Type checking, browser application scripts, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
