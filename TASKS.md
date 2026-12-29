@@ -1,6 +1,6 @@
 ﻿Phase 7 | Run the prepared installer lifecycle smoke test on an isolated Windows host. Validate real code signing, signed update and rollback recovery. Windows Sandbox unavailable, Hyper-V access denied, no code signing identity found. Complete OS isolation for approved commands. Validate larger repository search, real interactive web apps and broader language tasks. Current MCP tools are in-process only. No gateway inference until free eligibility and quota enforcement are verified.
 Phase 8 follow-up | Verify large real projects and live eight-file work. Team and OpenCode inputs remain bounded.
-Phase 9 follow-up | Repair stops at one proposal. Rerun tests after approval. Separate agent processes and parallel task scheduling remain open.
+Phase 9 follow-up | Check repeated repair failures under Docker and restart behavior. Separate agent processes and parallel task scheduling remain open.
 Phase 10 follow-up | FreeLLMAPI discovery only. No verified free cloud quotas, no remote inference. Local caps exclude OpenCode.
 Phase 11 follow-up | Full project type checking, browser application scripts, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
 Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgrade/uninstall required. Review OpenCode platform license and binary notices. Docker optional for Node/Python snapshots only. Host Git, OpenCode and other commands still require trusted projects.

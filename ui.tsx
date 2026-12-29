@@ -171,7 +171,7 @@ function App(){
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
  {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
- {busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
+ {busy==='apply'||busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

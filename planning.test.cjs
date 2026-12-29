@@ -3,6 +3,11 @@ const assert=require('node:assert/strict')
 const {repair,update}=require('./planning.cjs')
 const {allowed}=require('./controls.cjs')
 const fs=require('node:fs'),path=require('node:path')
+test('repair stops proposing after three attempts or if the edit grew too large',()=>{
+ const {canPropose}=require('./planning.cjs')
+ assert.deepEqual([1,2,3,4].map(n=>canPropose(n,'x')),[true,true,true,false])
+ assert.equal(canPropose(2,'x'.repeat(6001)),false)
+})
 test('task and repair guardrails',()=>{
  assert.equal(allowed('Approved commands','repair'),false)
  assert.equal(repair({ok:true}),null)
@@ -44,7 +49,7 @@ test('task survives restart, failed tests produce a reviewed fix',async()=>{
     await page.getByText('Apply changes').waitFor({timeout:180000})
     assert.equal(fs.readFileSync(file,'utf8'),source)
     await click('Apply changes')
-    await click('Run tests')
+    // The approved repair offers a fresh test run.
     await page.getByRole('status').filter({hasText:'Tests passed'}).waitFor()
    }
   }finally{await app.close()}

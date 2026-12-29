@@ -68,3 +68,4 @@ Run benchmark measures nine short tasks per eligible model. It parses answers wi
 Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.
 
 Quality checks up to 100 syntax-valid TS and TSX files totaling at most 1 MiB from the first 300 indexed files. The in-memory TypeScript 5.9 checker uses bundled standard libraries and local imports. It ignores project configuration, external packages and missing-module diagnostics. Results may differ from a full project build.
+Restricted autonomous mode offers up to three reviewed Node repair proposals per run. Applying a repair prompts for separate approval to rerun tests. The last rerun only verifies the result. Decline to stop. Restarting clears automatic follow-up, preserving saved edits and proposals.

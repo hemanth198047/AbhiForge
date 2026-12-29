@@ -62,7 +62,7 @@ app.whenReady().then(()=>{
  db.exec('CREATE TABLE IF NOT EXISTS preferences(name TEXT PRIMARY KEY)')
  let connected=!!db.prepare("SELECT 1 FROM preferences WHERE name='gateway'").get()
  let gateway={status:'Disconnected'}
- let busy=false, controller
+ let busy=false, controller, pendingRepair
  async function view(){
  const files=[],folders=[]
  let folder=state.folder||''
@@ -138,7 +138,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let diagnostics,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
+ let attempt=1,diagnostics,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -292,6 +292,7 @@ app.whenReady().then(()=>{
   save()
  }
  if(action==='discard'&&state.after){
+  pendingRepair=null
   state.before=read(state.root,state.file)
   state.after=null
   state.status='Proposal discarded'
@@ -322,22 +323,31 @@ app.whenReady().then(()=>{
   }
  }
  if(action==='apply'&&state.after&&await approve('Replace '+state.file+' with the reviewed version?',state.root)){
+ const retry=pendingRepair&&pendingRepair.state===state&&pendingRepair.file===state.file&&pendingRepair.after===state.after&&allowed(state.permission,'repair')
  history.apply(state)
  Object.assign(state,{before:state.after,after:null,status:'Applied'})
  save()
+ if(retry){
+  attempt=pendingRepair.attempt+1
+  record()
+  logged=false
+  action='repair'
+ }
+ pendingRepair=null
  }
  if(action==='restore'&&state.file&&!state.after&&await approve('Restore the previous contents of '+state.file+'?',state.root)){
   state.before=history.restore(state,value)
   state.status='Checkpoint restored'
   save()
  }
- if(action==='repair'&&(!state.file||state.after||Buffer.byteLength(state.before)>6000||!(await installed()).includes('qwen2.5-coder:14b')))throw Error('Select a file up to 6 KB with no pending changes and start local Qwen')
+ if(action==='repair'&&attempt===1&&(!state.file||state.after||Buffer.byteLength(state.before)>6000||!(await installed()).includes('qwen2.5-coder:14b')))throw Error('Select a file up to 6 KB with no pending changes and start local Qwen')
  if(action==='test'||action==='terminal'||action==='repair'){
   const command=action==='terminal'?value:'node --test'
   const sandboxed=isolationEnabled()&&['node --test','python -m unittest discover'].includes(command)
   if(!sandboxed&&!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
   directory(state.root,'')
-  if(await approve(action==='repair'?'Run tests and propose one local fix if they fail?':'Run '+command+'?',state.root+(sandboxed?'\nDocker Desktop, network disabled. Only indexed source for the chosen language is copied. Results cover this snapshot only.':'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.'))){
+  const propose=action==='repair'&&require('./planning.cjs').canPropose(attempt,state.before)
+  if(await approve(action==='repair'?(!propose?'Run final tests without another proposal?':'Run tests and propose a local fix on failure? Attempt '+attempt+' of 3'):'Run '+command+'?',state.root+(sandboxed?'\nDocker Desktop, network disabled. Only indexed source for the chosen language is copied. Results cover this snapshot only.':'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.'))){
    directory(state.root,'')
    controller=new AbortController()
    let result
@@ -356,9 +366,12 @@ app.whenReady().then(()=>{
     state.status=result.ok?'Tests passed':'Tests failed'
     state.messages.push({role:state.status,text:risky(result.text)?'Output withheld for possible credentials':result.text.slice(-3000)})
     save()
-    if(action==='repair'&&!controller.signal.aborted){
+    if(propose&&!controller.signal.aborted){
      const prompt=require('./planning.cjs').repair(result)
-     if(prompt)await generate({prompt,model:'qwen2.5-coder:14b'},true)
+     if(prompt){
+      await generate({prompt,model:'qwen2.5-coder:14b'},true)
+      pendingRepair={state,file:state.file,after:state.after,attempt}
+     }
     }
    }
   }
@@ -368,6 +381,7 @@ app.whenReady().then(()=>{
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()
+  if(attempt>1)return {...await view(),status:'Edit applied. Follow-up stopped. Check tests and local model availability.'}
   throw err
  }finally{busy=false;controller=null}
  })
