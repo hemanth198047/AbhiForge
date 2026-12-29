@@ -61,3 +61,16 @@ test('multi-megabyte range preserves exact surrounding bytes',()=>{
  assert.equal(edit.merge('new\r\n'),prefix+'new\r\nend')
  assert.throws(()=>selection(source,'@lines 300003-300003 missing'),/Invalid/)
 })
+
+test('team edits ranges in distinct large files without changing other lines',async()=>{
+ const worker=team({run:async()=>({text:'  return 2'})})
+ const signal=new AbortController().signal
+ const prefix='// retained\r\n'.repeat(2000)+'function f(){\r\n'
+ const read=()=>prefix+'  return 1\r\n}'
+ const assignment={parallel:true,role:'Backend engineer',task:'update',files:['one.js @lines 2002-2002','two.js @lines 2002-2002']}
+ const result=await worker.propose('demo',assignment,read,signal,()=>{})
+ assert.deepEqual(result.changes.map(c=>c.file),['one.js','two.js'])
+ for(const c of result.changes)assert.equal(c.after,prefix+'  return 2\r\n}')
+ assignment.files[1]='ONE.js @lines 1-2'
+ await assert.rejects(worker.propose('demo',assignment,read,signal,()=>{}),/distinct/)
+})

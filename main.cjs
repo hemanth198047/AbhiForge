@@ -176,7 +176,7 @@ app.whenReady().then(()=>{
    state.benchmarked=Date.now()
   }else{
    const input=JSON.parse(value)
-   if(!Array.isArray(input.files)||input.files.some(file=>pending().includes(file)))throw Error('Review existing proposals first')
+   if(!Array.isArray(input.files)||input.files.some(file=>pending().includes(require('./team.cjs').target(file).file)))throw Error('Review existing proposals first')
    const result=await workers.propose(state.root,input,read,controller.signal,progress)
    if(!result.changes.length)throw Error('No changes proposed')
    db.exec('BEGIN')

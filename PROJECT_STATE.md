@@ -10,3 +10,4 @@ Phase 19 | Team can schedule two local file proposals concurrently. Sequential d
 Phase 20 | Streaming SQLite scan replaces the 25,000 entry limit. Explorer lists metadata. Bounded text search and cancellation added.
 Phase 21 | Added 4 MiB editor and checkpoint support, paged explorer, bounded range extraction and compact large reviews.
 Phase 22 | Reuse the last completed Memory scan, bound semantic ranking and stream MCP test inventory.
+Phase 23 | Team supports line ranges in each of eight files.

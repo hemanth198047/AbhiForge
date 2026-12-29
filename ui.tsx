@@ -71,7 +71,7 @@ function App(){
  {!!s.pending?.length&&<details><summary>Pending edits ({s.pending.length})</summary>{s.pending.map(f=><button key={f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</details>}
  <nav aria-label="Project explorer">
  {s.folder&&<button disabled={!!busy} onClick={()=>run('folder',s.folder!.split('/').slice(0,-1).join('/'))}>↑ {s.folder}</button>}
- {count>100&&<div><button disabled={!start} onClick={()=>setPage(start/100-1)}>Previous files</button>{start+1}?{Math.min(count,start+100)} of {count}<button disabled={start+100>=count} onClick={()=>setPage(start/100+1)}>Next files</button></div>}
+ {count>100&&<div><button disabled={!start} onClick={()=>setPage(start/100-1)}>Previous files</button>{start+1}-{Math.min(count,start+100)} of {count}<button disabled={start+100>=count} onClick={()=>setPage(start/100+1)}>Next files</button></div>}
  {folders.slice(start,start+100).map(f=><button key={f} disabled={!!busy} onClick={()=>run('folder',relative(f))}>{f}/</button>)}
  {s.files.slice(Math.max(0,start-folders.length),Math.max(0,start+100-folders.length)).map(f=><button key={f} aria-pressed={s.file===relative(f)} disabled={!!busy} onClick={()=>run('read',relative(f))}>{f}</button>)}</nav>
  <footer><b>Zero cost · Local only</b><div className="gateway">FreeLLMAPI · {s.gateway?.status}
@@ -92,7 +92,7 @@ function App(){
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
  {panel==='Team'&&<article>
- <h2>Local team</h2><p>One planning pass, up to eight file proposals (6 KB each), then a review. Local Qwen plans and edits. No automatic writes.</p>
+ <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger files specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local Qwen plans and edits. No automatic writes.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
@@ -131,13 +131,13 @@ function App(){
  {v.violations.map(a=><p key={a.help}>{a.help} ({a.count})</p>)}
  <img style={{maxWidth:'100%'}} alt={'Layout at '+v.width+' pixels'} src={v.image}/></div>)}
  </article>}
- {['index','quality','notes','skill','mcp'].includes(busy)&&<header>{output||'Scanning project?'}<button onClick={()=>forge.run('cancel')}>Cancel scan</button></header>}
+ {['index','quality','notes','skill','mcp'].includes(busy)&&<header>{output||'Scanning project...'}<button onClick={()=>forge.run('cancel')}>Cancel scan</button></header>}
  {panel==='Memory'&&<article>
  <header><h2>Project memory</h2><button disabled={!!busy} onClick={()=>run('index')}>Reindex</button></header>
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
  <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
  <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
- {s.memoryView&&<><p>{s.memoryView.reused&&'Saved index ? Reindex to include changes ? '}{s.memoryView.total} indexed ({(s.memoryView.bytes/1048576).toFixed(1)} MiB) · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
+ {s.memoryView&&<><p>{s.memoryView.reused&&'Saved index. Reindex to include changes. '}{s.memoryView.total} indexed ({(s.memoryView.bytes/1048576).toFixed(1)} MiB) · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
  <details><summary>Local MCP tools</summary>
  <p>Read indexed paths once, with approval. Shows up to 50 results. Test suggestions check adjacent .test and .spec filenames only.</p>
  <button disabled={!!busy} onClick={()=>run('mcp','folder_summary')}>Summarize folders</button>

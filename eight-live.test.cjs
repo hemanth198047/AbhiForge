@@ -41,3 +41,22 @@ test('local meaning search across real dependency sources',async()=>{
   assert.ok(result.matches.includes('eslint/lib/rules/no-debugger.js'))
  }finally{db.close()}
 })
+
+test('local Qwen edits one selected line in a multi-megabyte source',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const file='feature.js'
+ const prefix='/*'+'x'.repeat(2100000)+'*/\n'
+ const before=prefix+'export const enabled = false;\n// keep\n'
+ fs.writeFileSync(path.join(root,file),before)
+ const read=(r,f)=>fs.readFileSync(path.join(r,f),'utf8')
+ const db=new DatabaseSync(':memory:')
+ try{
+  const worker=require('./team.cjs').team(require('./inference.cjs').ledger(db))
+  const result=await worker.propose(root,{files:[file+' @lines 2-2'],role:'Frontend engineer',task:'Replace false with true. Preserve the named export. Return only that line.'},read,new AbortController().signal,()=>{})
+  assert.equal(result.changes.length,1)
+  const after=result.changes[0].after
+  assert.ok(after.startsWith(prefix))
+  assert.match(after.slice(prefix.length),/^export const enabled *= *true;?\n\/\/ keep\n$/)
+  assert.ok(read(root,file)===before)
+ }finally{db.close()}
+})
