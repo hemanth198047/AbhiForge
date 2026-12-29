@@ -4,14 +4,23 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
-declare const forge:{run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
+type State=Resources & {isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
  const [busy,wait]=useState(''),[error,warn]=useState(''),[draft,edit]=useState(''),[output,show]=useState('')
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
  const [task,assign]=useState(''),[role,choose]=useState('Backend engineer'),[targets,target]=useState('')
+ const [matches,setMatches]=useState<{file:string,outline:string}[]>([])
  const [notes,note]=useState(''),[query,search]=useState('')
+ useEffect(()=>{
+  setMatches([])
+  if(!s.memoryView||!s.root||!query)return
+  const root=s.root
+  let active=true
+  const timer=setTimeout(()=>forge.search(root,query).then(rows=>{if(active)setMatches(rows)}).catch(()=>{if(active)warn('Search failed')}),120)
+  return ()=>{active=false;clearTimeout(timer)}
+ },[query,s.memoryView,s.root])
  const [parallel,setParallel]=useState(false)
  const [secondReview,setSecondReview]=useState(false)
  const [message,setMessage]=useState('')
@@ -99,12 +108,13 @@ function App(){
  {v.violations.map(a=><p key={a.help}>{a.help} ({a.count})</p>)}
  <img style={{maxWidth:'100%'}} alt={'Layout at '+v.width+' pixels'} src={v.image}/></div>)}
  </article>}
+ {['index','quality','notes','skill','mcp'].includes(busy)&&<header>{output||'Scanning project?'}<button onClick={()=>forge.run('cancel')}>Cancel scan</button></header>}
  {panel==='Memory'&&<article>
  <header><h2>Project memory</h2><button disabled={!!busy} onClick={()=>run('index')}>Reindex</button></header>
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
  <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
  <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
- {s.memoryView&&<><p>{s.memoryView.files.length} indexed · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
+ {s.memoryView&&<><p>{s.memoryView.total} indexed ({(s.memoryView.bytes/1048576).toFixed(1)} MiB) · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
  <details><summary>Local MCP tools</summary>
  <p>Read indexed paths once, with approval. Shows up to 50 results. Test suggestions check adjacent .test and .spec filenames only.</p>
  <button disabled={!!busy} onClick={()=>run('mcp','folder_summary')}>Summarize folders</button>
@@ -117,7 +127,7 @@ function App(){
  {k.invalid?<p>Unsupported format. See WINDOWS.md for the required fields.</p>:<>
  <h3>{k.name}</h3><p>{k.description}</p><pre>{k.body}</pre>
  <button disabled={!!busy} onClick={()=>run('skill',JSON.stringify({file:k.file,stamp:k.stamp,enable:!k.enabled}))}>{k.enabled?'Disable':'Enable'} {k.name}</button></>}</div>)}</details>
- <input placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
+ <input maxLength={300} placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
  <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('related',query)}>Search by meaning</button>
  {busy==='related'&&<button onClick={()=>forge.run('cancel')}>Cancel search</button>}
  <p>Query terms shortlist across the index. Local Qwen ranks up to 40 indexed paths and symbols within a 3 KB limit.</p>
@@ -125,7 +135,7 @@ function App(){
  {!s.memoryView.related.matches.length&&<p>No related files found.</p>}
  {s.memoryView.related.matches.map(file=><button key={file} disabled={!!busy} onClick={()=>run('read',file)}>{file}</button>)}</div>}
  <h2>Text matches</h2>
- {s.memoryView.files.filter(r=>(r.file+' '+r.outline).toLowerCase().includes(query.toLowerCase())).slice(0,100).map(r=><div className="event" key={r.file}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}</button><div>{r.outline}</div></div>)}</>}
+ {(query?matches:s.memoryView.files).map(r=><div className="event" key={r.file}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}</button><div>{r.outline}</div></div>)}</>}
  {s.context&&<p>Last direct edit · {s.context.length} related outlines · {s.cachedTokens||0} tokens reused from cache · {s.excludedBytes} bytes of other source files excluded</p>}
  </article>}
  {panel==='Models'&&<Hub s={s} busy={!!busy} run={run} level={level}/>}

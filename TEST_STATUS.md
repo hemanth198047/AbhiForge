@@ -29,3 +29,4 @@ Phase 16 | node eight-live.test.cjs passed both live local Qwen tests. Eight dis
 Phase 17 | Seven tests passed including Electron inventory approval, real stdio transport, engineering and skills. Packaged MCP launch remains unverified.
 Phase 18 | Fresh .evidence-phase17 unpacked build passed five MCP, repair and typecheck tests plus runtime and OpenCode digest checks. Disposable inventory fixture listed TypeScript 5.9.3 and 7.1.2 and flagged OpenCode 1.19.6. No installer rebuilt.
 Phase 19 | Build and five tests passed. Live Qwen eight-file worker run with parallel enabled, daily ledger limits, range and ranking checks, simulated concurrency peak of two, ordered results and failure cleanup. No parallel UI or GPU throughput measurement.
+Phase 20 | Build, Electron typecheck and MCP inventory, skills and three memory tests passed. Large fixture run in progress.

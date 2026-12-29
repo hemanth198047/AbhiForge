@@ -49,7 +49,7 @@ Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog.
 
 See [Windows guide](WINDOWS.md) for local search by meaning, project skills, read-only MCP tools and encrypted history recovery.
 
-Memory indexes up to 25,000 directory entries using the same file limits as the explorer. Reindex after external changes. Search shows up to 100 matching filenames and outlines. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
+Memory streams directory entries without a project byte or entry cap. SQLite stores paths, hashes and outlines. A cancelled scan preserves the previous index. Files above 256 KiB are indexed by name without symbol extraction. Reindex after external changes. Text search queries the full index and returns at most 100 matches. JavaScript and TypeScript symbols come from Babel. Other languages use partial declaration matching. Git ignore rules, common generated directories and a credential heuristic filter the index. No scanner guarantees secret detection.
 
 Direct edits can include the first 500 characters of project notes and up to four matching file outlines. File hashes are rechecked before use. Exact replies can be reused for one hour with matching project, model, prompt, source and supplied context. At most 50 replies remain in local storage. Cached edits require the same review and approval.
 

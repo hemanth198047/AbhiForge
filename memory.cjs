@@ -23,20 +23,31 @@ function memory(db,read,directory){
  db.exec('CREATE TABLE IF NOT EXISTS inventory(root TEXT,file TEXT,stamp TEXT,outline TEXT,bytes INTEGER,PRIMARY KEY(root,file)); CREATE TABLE IF NOT EXISTS notes(root TEXT PRIMARY KEY,text TEXT)')
  db.exec('CREATE TABLE IF NOT EXISTS responses(key TEXT PRIMARY KEY,value TEXT,created INTEGER)')
  const all=db.prepare('SELECT file,stamp,outline,bytes FROM inventory WHERE root=? ORDER BY file')
- const put=db.prepare('INSERT OR REPLACE INTO inventory VALUES(?,?,?,?,?)')
- const remove=db.prepare('DELETE FROM inventory WHERE root=? AND file=?')
+ db.exec('CREATE TEMP TABLE IF NOT EXISTS scanned(file TEXT PRIMARY KEY,stamp TEXT,outline TEXT,bytes INTEGER)')
+ const prior=db.prepare('SELECT stamp,outline FROM inventory WHERE root=? AND file=?')
+ const put=db.prepare('INSERT INTO scanned VALUES(?,?,?,?)')
  const note=root=>db.prepare('SELECT text FROM notes WHERE root=?').get(root)?.text||''
  const rows=root=>all.all(root)
+ const first=db.prepare('SELECT file,outline FROM inventory WHERE root=? ORDER BY file LIMIT ?')
+ const matches=db.prepare("SELECT file,outline FROM inventory WHERE root=? AND instr(lower(file||' '||outline),?) ORDER BY file LIMIT 100")
+ function search(root,query){
+  if(typeof query!=='string'||query.length>300)throw Error('Search up to 300 characters')
+  return query?matches.all(root,query.toLowerCase()):first.all(root,100)
+ }
+ function skillRows(root){
+  return db.prepare("SELECT file FROM inventory WHERE root=? AND (file='SKILL.md' OR file GLOB '*/SKILL.md') ORDER BY file LIMIT 50").all(root)
+ }
  function remember(root,value){
   if(typeof value!=='string'||value.length>2000||risky(value))throw Error('Use short notes without credentials')
   db.prepare('INSERT OR REPLACE INTO notes VALUES(?,?)').run(root,value)
  }
- async function scan(root){
-  const start=Date.now(),prior=new Map(rows(root).map(row=>[row.file,row]))
-  const queue=[['',[]]],fresh=[]
+ async function scan(root,signal,progress=()=>{}){
+  const start=Date.now()
+  db.exec('DELETE FROM scanned')
+  const queue=[['',[]]]
   let visited=0,changed=0,withheld=0
-  while(queue.length&&visited<25000){
-   const [rel,parents]=queue.shift()
+  while(queue.length){
+   const [rel,parents]=queue.pop()
    let base
    try{base=directory(root,rel)}catch{continue}
    const rules=parents.slice(),file=path.join(base,'.gitignore')
@@ -45,12 +56,13 @@ function memory(db,read,directory){
     if(!info.isFile()||info.size>262144||info.nlink!==1)continue
     rules.push([rel?rel+'/':'',ignore().add(fs.readFileSync(file,'utf8'))])
    }
-   const entries=await fs.promises.readdir(base,{withFileTypes:true})
-   for(const entry of entries){
-    if(++visited>25000)break
+   const entries=await fs.promises.opendir(base,{bufferSize:128})
+   for await(const entry of entries){
+    signal?.throwIfAborted()
+    if(++visited%500===0)progress(visited)
     if(visited%50===0)await new Promise(resolve=>setImmediate(resolve))
     const name=entry.name
-    if(name.startsWith('.')||/^(profile|out|lib64|venv|bin|obj|cache|tmp|logs|backups|secrets?|credentials?|private|generated)(\.|$)/i.test(name)||entry.isSymbolicLink())continue
+    if(name.startsWith('.')||/^(node_modules|vendor|dist|target|build|coverage|__pycache__|profile|out|lib64|venv|bin|obj|cache|tmp|logs|backups|secrets?|credentials?|private|generated)(\.|$)/i.test(name)||entry.isSymbolicLink())continue
     const relative=rel?rel+'/'+name:name
     if(rules.some(([prefix,matcher])=>matcher.ignores(relative.slice(prefix.length)+(entry.isDirectory()?'/':''))))continue
     if(entry.isDirectory()){queue.push([relative,rules]);continue}
@@ -59,30 +71,43 @@ function memory(db,read,directory){
     try{source=read(root,relative)}catch{continue}
     if(risky(source)){withheld++;continue}
     const stamp=hash(source)
-    if(prior.get(relative)?.stamp!==stamp){
-     fresh.push([root,relative,stamp,outline(relative,source),Buffer.byteLength(source)])
-     changed++
-    }
-    prior.delete(relative)
+    const old=prior.get(root,relative)
+    const same=old?.stamp===stamp
+    const bytes=Buffer.byteLength(source)
+    put.run(relative,stamp,same?old.outline:bytes>262144?'':outline(relative,source),bytes)
+    if(!same)changed++
    }
   }
+  signal?.throwIfAborted()
   db.exec('BEGIN')
+  let removed
   try{
-   for(const row of fresh)put.run(...row)
-   for(const file of prior.keys())remove.run(root,file)
+   removed=db.prepare('DELETE FROM inventory WHERE root=? AND file NOT IN (SELECT file FROM scanned)').run(root).changes
+   db.prepare('INSERT OR REPLACE INTO inventory SELECT ?,s.* FROM scanned s LEFT JOIN inventory i ON i.root=? AND i.file=s.file WHERE i.stamp IS NOT s.stamp').run(root,root)
    db.exec('COMMIT')
   }catch(err){db.exec('ROLLBACK');throw err}
-  return {changed,withheld,removed:prior.size,limited:visited>=25000,ms:Date.now()-start}
+  const {total,bytes}=db.prepare('SELECT count(*) total,coalesce(sum(bytes),0) bytes FROM scanned').get()
+  db.exec('DELETE FROM scanned')
+  return {total,bytes,visited,changed,withheld,removed,limited:false,ms:Date.now()-start}
  }
  function context(root,file,prompt){
-  const list=rows(root),words=Array.from(new Set(prompt.toLowerCase().match(/[a-z_]\w{3,}/g)||[]))
-  const picked=list.filter(r=>r.file!==file).map(row=>{
+  const words=[...new Set(prompt.toLowerCase().match(/[a-z_]\w{3,}/g)||[])]
+  const picked=[]
+  let excludedBytes=0
+  for(const row of all.iterate(root)){
+   if(row.file===file)continue
+   excludedBytes+=row.bytes
    const terms=(row.file+' '+row.outline).toLowerCase()
-   return {...row,score:words.filter(w=>terms.includes(w)).length}
-  }).filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,4)
+   const score=words.filter(w=>terms.includes(w)).length
+   if(score&&(picked.length<4||score>picked[3].score)){
+    picked.push({...row,score})
+    picked.sort((a,b)=>b.score-a.score)
+    if(picked.length>4)picked.pop()
+   }
+  }
   const selected=picked.filter(row=>{try{return hash(read(root,row.file))===row.stamp}catch{return false}})
   const text=[note(root).slice(0,500),...selected.map(r=>r.file+' '+r.outline)].filter(Boolean).join('\n').slice(0,1200)
-  return {text,files:selected.map(r=>r.file),excludedBytes:list.filter(r=>r.file!==file).reduce((n,r)=>n+r.bytes,0)}
+  return {text,files:selected.map(r=>r.file),excludedBytes}
  }
  async function cached(root,model,prompt,signal,generate){
   const key=hash(JSON.stringify(['direct-v1',root,model,prompt]))
@@ -95,6 +120,6 @@ function memory(db,read,directory){
   }
   return result
  }
- return {cached,scan,rows,remember,note,context}
+ return {cached,scan,rows,search,skillRows,first:root=>first.all(root,300),remember,note,context}
 }
 module.exports={memory,risky,outline}

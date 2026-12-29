@@ -7,3 +7,4 @@ Phase 16 | Live eight-file proposal and dependency corpus search regressions pas
 Phase 17 | Test inventory uses a bundled local MCP process with explicit approval.
 Phase 18 | Verified packaged runtime and OpenCode binary consistency. Corrected dependency inventory alias reporting.
 Phase 19 | Team can schedule two local file proposals concurrently. Sequential default preserved.
+Phase 20 | Streaming SQLite scan replaces the 25,000 entry limit. Explorer lists metadata. Bounded text search and cancellation added.
