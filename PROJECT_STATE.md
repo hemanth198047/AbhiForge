@@ -14,3 +14,4 @@ Phase 23 | Team supports line ranges in each of eight files.
 Phase 24 | Optional approved inline HTML interaction smoke checks at two widths.
 Phase 25 | Session-local file metadata reuse and packaged regression verification through Phase 24.
 Phase 26 | 0.5.0 Windows x64 unsigned local build. 26,001-file fixture passed, packaged tests and acceptance passed on rerun. Installer lifecycle and signing pending. Local inference only.
+Phase 27 | Automatic selection of named JS/TS declarations for larger files in Chat and Team. Development build only.

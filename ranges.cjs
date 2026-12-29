@@ -1,5 +1,9 @@
 const maxBytes=4*1024*1024
-function selection(source,instruction){
+function selection(source,instruction,file){
+ if(file&&!instruction.startsWith('@lines')&&Buffer.byteLength(source)>6000){
+  const automatic=require('./locate.cjs').locate(source,file,instruction)
+  return {...selection(source,automatic+' '+instruction),automatic}
+ }
  const range=/^@lines\s+(\d+)-(\d+)\s+([\s\S]+)$/.exec(instruction)
  let prefix='',suffix='',text=source
  if(range){

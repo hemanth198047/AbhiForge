@@ -52,8 +52,9 @@ test('local Qwen edits one selected line in a multi-megabyte source',async()=>{
  const db=new DatabaseSync(':memory:')
  try{
   const worker=require('./team.cjs').team(require('./inference.cjs').ledger(db))
-  const result=await worker.propose(root,{files:[file+' @lines 2-2'],role:'Frontend engineer',task:'Replace false with true. Preserve the named export. Return only that line.'},read,new AbortController().signal,()=>{})
+  const result=await worker.propose(root,{files:[file],role:'Frontend engineer',task:'Replace false with true in enabled. Preserve the named export. Return only that line.'},read,new AbortController().signal,()=>{})
   assert.equal(result.changes.length,1)
+  assert.deepEqual(result.targets,['feature.js @lines 2-2'])
   const after=result.changes[0].after
   assert.ok(after.startsWith(prefix))
   assert.match(after.slice(prefix.length),/^export const enabled *= *true;?\n\/\/ keep\n$/)

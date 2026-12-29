@@ -92,7 +92,7 @@ function App(){
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
  {panel==='Team'&&<article>
- <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger files specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local Qwen plans and edits. No automatic writes.</p>
+ <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger JS or TS files name one top-level symbol per file in the task or specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local Qwen plans and edits. No automatic writes.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
@@ -203,7 +203,7 @@ function App(){
  <form onSubmit={e=>{e.preventDefault();if(!busy&&!s.after&&s.model&&s.file&&draft.trim())run('generate',{prompt:draft,model:s.model})}}>
  <div role="status">{error||busy&&busy!=='generate'&&'Working…'||s.status} {s.tokens&&' · '+s.tokens+' output tokens'}</div>
  <Label htmlFor="prompt">Development instruction</Label>
- <textarea id="prompt" maxLength={1000} value={draft} onChange={e=>edit(e.target.value)} placeholder="For files over 6 KB use @lines 1-20 followed by the change…" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')e.currentTarget.form?.requestSubmit()}}/>
+ <textarea id="prompt" maxLength={1000} value={draft} onChange={e=>edit(e.target.value)} placeholder="Name the JS or TS declaration to edit, or use @lines 1-20…" onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter')e.currentTarget.form?.requestSubmit()}}/>
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>

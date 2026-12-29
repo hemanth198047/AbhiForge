@@ -1,0 +1,32 @@
+const {test}=require('node:test')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+test('desktop selects a named declaration, waits for approval and restores it',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const file=path.join(root,'options.ts')
+ const prefix='// unrelated source\n'.repeat(1000)
+ const source=prefix+'export const enabled = false;\n// end\n'
+ fs.writeFileSync(file,source)
+ const app=await require('./launch-test.cjs').launch(root)
+ try{
+  await app.evaluate(({dialog},root)=>{
+   dialog.showOpenDialog=async()=>({filePaths:[root]})
+   dialog.showMessageBox=async()=>({response:1})
+  },root)
+  const page=await app.firstWindow()
+  page.setDefaultTimeout(30000)
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Open project')
+  await page.getByLabel('Project permission').selectOption('Workspace edit')
+  await click('options.ts')
+  await page.getByLabel('Development instruction').fill('Set enabled to true. Keep the named export and semicolon.')
+  await click('Generate edit')
+  await page.getByText('options.ts @lines 1001-1001',{exact:true}).waitFor({timeout:120000})
+  assert.ok(fs.readFileSync(file,'utf8')===source)
+  await click('Apply changes')
+  await page.getByText(/Checkpoint .*Local/).click()
+  assert.ok(fs.readFileSync(file,'utf8')===source.replace('false','true'))
+  await click('Restore checkpoint')
+  await page.getByText('Checkpoint restored',{exact:false}).first().waitFor()
+  assert.ok(fs.readFileSync(file,'utf8')===source)
+ }finally{await app.close()}
+})

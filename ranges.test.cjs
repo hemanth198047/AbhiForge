@@ -74,3 +74,21 @@ test('team edits ranges in distinct large files without changing other lines',as
  assignment.files[1]='ONE.js @lines 1-2'
  await assert.rejects(worker.propose('demo',assignment,read,signal,()=>{}),/distinct/)
 })
+
+test('automatic TS selection keeps exact boundaries and refuses ambiguous targets',()=>{
+ const header='// filler\r\n'.repeat(700)
+ const fn='export function total(x: number){\r\n return x+1\r\n}\r\n'
+ const tail='export const limit=1'
+ const source=header+fn+tail
+ const choose=task=>selection(source,task,'cart.ts')
+ const edit=choose('Fix total')
+ assert.equal(edit.automatic,'@lines 701-703')
+ assert.equal(edit.text,fn)
+ assert.equal(edit.merge('new\r\n'),header+'new\r\n'+tail)
+ assert.equal(choose('Change limit').merge('new\r\n'),header+fn+'new')
+ assert.throws(()=>choose('fix total and limit'),/Multiple/)
+ assert.throws(()=>choose('fix subtotal'),/Name one/)
+ assert.throws(()=>selection(header+'let a=1; let b=2','change a','a.js'),/shares/)
+ assert.throws(()=>selection('const big="'+ 'x'.repeat(6100)+'"','update big','a.js'),/exceeds/)
+ assert.equal(selection(source,'@lines 702-702 fix total and limit','cart.ts').text,' return x+1\r\n')
+})
