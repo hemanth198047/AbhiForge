@@ -6,3 +6,4 @@ Phase 11 follow-up | Full project type checking, browser application scripts, ex
 Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgrade/uninstall required. Review OpenCode platform license and binary notices. Docker optional for Node/Python snapshots only. Host Git, OpenCode and other commands still require trusted projects.
 Phase 15 follow-up | Java standalone host runner implemented. Java build tools and container isolation remain open.
 Phase 20 | Complete the large-source stress run. Bound explorer rendering, large-file review, semantic search and MCP path batches.
+Phase 22 | Semantic and test discovery streaming implemented. Verify larger production projects and mixed files.

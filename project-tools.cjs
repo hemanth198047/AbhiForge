@@ -13,9 +13,22 @@ async function inspectProject(files,name){
   const client=new Client({name:'abhiforge',version:'1.0.0'})
   try{
    await client.connect(transport,{timeout:10000})
-   const result=await client.callTool({name,arguments:{files}},undefined,{timeout:10000})
-   if(result.isError)throw Error('Test inventory failed')
-   return result.content[0].text
+   const found=[]
+   let batch=[]
+   async function send(){
+    const result=await client.callTool({name,arguments:{files:batch}},undefined,{timeout:10000})
+    if(result.isError)throw Error('Test inventory failed')
+    const text=result.content[0].text
+    if(text!=='No matching files')found.push(...text.split('\n'))
+    batch=[]
+   }
+   for(const file of files){
+    batch.push(file)
+    if(batch.length===500)await send()
+    if(found.length>=50)break
+   }
+   if(batch.length)await send()
+   return found.slice(0,50).join('\n')||'No matching files'
   }finally{await client.close()}
  }
  const server=new McpServer({name:'abhiforge-project',version:'1.0.0'})

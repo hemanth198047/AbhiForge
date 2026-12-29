@@ -55,3 +55,17 @@ test('search reaches late symbols without transferring the full inventory',()=>{
  assert.equal(index.first('demo').length,300)
  db.close()
 })
+
+test('saved scan statistics are scoped and refreshed only after success',async()=>{
+ const db=new DatabaseSync(':memory:')
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const index=memory(db,(r,f)=>fs.readFileSync(path.join(r,f),'utf8'),path.join)
+ fs.writeFileSync(path.join(root,'a.js'),'const a=1')
+ assert.equal(index.snapshot(root),null)
+ await index.scan(root)
+ assert.equal(index.snapshot(root).total,1)
+ assert.equal(index.snapshot(root+'other'),null)
+ assert.deepEqual([...index.paths(root)],['a.js'])
+ assert.equal([...index.iterate(root)][0].outline,'a')
+ db.close()
+})

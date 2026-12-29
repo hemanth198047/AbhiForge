@@ -87,12 +87,18 @@ function team(usage){
   const candidates=[]
   let size=0
   const terms=[...new Set(query.toLowerCase().match(/[a-z0-9]{3,}/g)||[])]
-  const ranked=files.map(row=>{
-   const words=(row.file+' '+row.outline).toLowerCase()
-   return {...row,score:terms.filter(term=>words.includes(term)).length}
-  }).sort((a,b)=>b.score-a.score)
-  for(const {file,outline} of ranked){
+  const ranked=[]
+  for(const {file,outline} of files){
+   signal.throwIfAborted()
    if(risky(file+' '+outline))continue
+   const words=(file+' '+outline).toLowerCase()
+   const score=terms.filter(term=>words.includes(term)).length
+   if(ranked.length===80&&ranked[79].score>=score)continue
+   ranked.push({file,outline,score})
+   ranked.sort((a,b)=>b.score-a.score)
+   if(ranked.length>80)ranked.pop()
+  }
+  for(const {file,outline} of ranked){
    const row=[candidates.length,file,outline.slice(0,150)]
    if(candidates.length===40)break
    const bytes=Buffer.byteLength(JSON.stringify(row))+1

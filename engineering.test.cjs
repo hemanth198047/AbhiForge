@@ -53,3 +53,12 @@ test('Java source runner enables assertions and leaves no class files',{skip:!co
  assert.deepEqual(fs.readdirSync(root),['Test.java'])
  assert.throws(()=>execute(root,'java -ea Other.java'),/not approved/)
 })
+
+test('inventory streams beyond 25000 paths and caps displayed results',async()=>{
+ function* paths(){
+  for(let i=0;i<25010;i++)yield i+'.js'
+  for(let i=0;i<70;i++)yield i+'.test.js'
+ }
+ const result=await require('./project-tools.cjs').inspectProject(paths(),'test_inventory')
+ assert.deepEqual(result.split('\n'),Array.from({length:50},(_,i)=>i+'.test.js'))
+})

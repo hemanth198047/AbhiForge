@@ -28,6 +28,15 @@ function memory(db,read,directory){
  const put=db.prepare('INSERT INTO scanned VALUES(?,?,?,?)')
  const note=root=>db.prepare('SELECT text FROM notes WHERE root=?').get(root)?.text||''
  const rows=root=>all.all(root)
+ const iterate=root=>all.iterate(root)
+ function* paths(root){
+  for(const {file} of db.prepare('SELECT file FROM inventory WHERE root=? ORDER BY file').iterate(root))yield file
+ }
+ let lastScan
+ function snapshot(root){
+  if(lastScan?.root!==root)return null
+  return {...lastScan.stats,changed:0,removed:0,ms:0,reused:true}
+ }
  const first=db.prepare('SELECT file,outline FROM inventory WHERE root=? ORDER BY file LIMIT ?')
  const matches=db.prepare("SELECT file,outline FROM inventory WHERE root=? AND instr(lower(file||' '||outline),?) ORDER BY file LIMIT 100")
  function search(root,query){
@@ -88,7 +97,9 @@ function memory(db,read,directory){
   }catch(err){db.exec('ROLLBACK');throw err}
   const {total,bytes}=db.prepare('SELECT count(*) total,coalesce(sum(bytes),0) bytes FROM scanned').get()
   db.exec('DELETE FROM scanned')
-  return {total,bytes,visited,changed,withheld,removed,limited:false,ms:Date.now()-start}
+  const stats={total,bytes,visited,changed,withheld,removed,limited:false,ms:Date.now()-start}
+  lastScan={root,stats}
+  return stats
  }
  function context(root,file,prompt){
   const words=[...new Set(prompt.toLowerCase().match(/[a-z_]\w{3,}/g)||[])]
@@ -120,6 +131,6 @@ function memory(db,read,directory){
   }
   return result
  }
- return {cached,scan,rows,search,skillRows,first:root=>first.all(root,300),remember,note,context}
+ return {cached,scan,rows,iterate,paths,snapshot,search,skillRows,first:root=>first.all(root,300),remember,note,context}
 }
 module.exports={memory,risky,outline}

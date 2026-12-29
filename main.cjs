@@ -205,19 +205,19 @@ app.whenReady().then(()=>{
   directory(state.root,'')
   if(action==='notes')index.remember(state.root,value)
   controller??=new AbortController()
-  const stats=await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
+  const stats=(action!=='index'&&index.snapshot(state.root))||await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
   const rows=index.skillRows(state.root)
   if(action==='skill')await skills.change(state.root,rows,value,approve)
   memoryView={...stats,skills:skills.list(state.root,rows),files:index.search(state.root,'')}
   if(action==='mcp'){
    if(!['folder_summary','test_candidates','test_inventory'].includes(value))throw Error('Unknown project tool')
    if(await approve('Run '+value+'?', value==='test_inventory'?'Launch the bundled local MCP process? It receives indexed paths over standard input, without source contents. It runs under your account.':'The built-in MCP server receives indexed project paths in memory for this request. No source contents, shell, network or write access.')){
-    memoryView.report=await require('./project-tools.cjs').inspectProject(index.rows(state.root).map(r=>r.file),value)
+    memoryView.report=await require('./project-tools.cjs').inspectProject(value==='test_inventory'?index.paths(state.root):[...index.paths(state.root)],value)
    }
   }
   if(action==='related'){
    controller=new AbortController()
-   memoryView.related={query:value,...await workers.related(state.root,index.rows(state.root),value,controller.signal)}
+   memoryView.related={query:value,...await workers.related(state.root,index.iterate(state.root),value,controller.signal)}
   }
  }
  if(['resources','budget','route','load','unload'].includes(action)){
@@ -366,7 +366,7 @@ app.whenReady().then(()=>{
     controller??=new AbortController()
   const stats=await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
     if(stats.limited||stats.withheld)throw Error('Incomplete or sensitive index. Check Memory and Quality before isolated testing.')
-    const files=runner.snapshot(index.rows(state.root),file=>read(state.root,file),language)
+    const files=runner.snapshot(index.iterate(state.root),file=>read(state.root,file),language)
     result=await runner.isolated(language,files,controller.signal)
     result.text='Docker snapshot · '+files.length+' files\n'+result.text
    }else result=await execute(state.root,command,controller.signal,action==='terminal'?chunk=>{if(!win.isDestroyed())win.webContents.send('terminal',chunk)}:null)
