@@ -12,6 +12,7 @@ function App(){
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
  const [task,assign]=useState(''),[role,choose]=useState('Backend engineer'),[targets,target]=useState('')
  const [notes,note]=useState(''),[query,search]=useState('')
+ const [parallel,setParallel]=useState(false)
  const [secondReview,setSecondReview]=useState(false)
  const [message,setMessage]=useState('')
  const level=s.levels?.indexOf(s.permission||'')??0
@@ -64,8 +65,9 @@ function App(){
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
  <textarea className="notes" aria-label="Target files" placeholder="Project-relative paths, one per line" value={targets} onChange={e=>target(e.target.value)}/>
- <button disabled={level!==3||!!busy||!task.trim()||!targets.trim()} className="primary" onClick={()=>run('team',JSON.stringify({role,task,secondReview,files:targets.split('\n').map(x=>x.trim()).filter(Boolean)}))}>Plan and propose</button>
+ <button disabled={level!==3||!!busy||!task.trim()||!targets.trim()} className="primary" onClick={()=>run('team',JSON.stringify({role,task,secondReview,parallel,files:targets.split('\n').map(x=>x.trim()).filter(Boolean)}))}>Plan and propose</button>
  {level!==3&&<p>Select Restricted autonomous to enable proposals.</p>}
+ <label><input type="checkbox" checked={parallel} disabled={!!busy} onChange={e=>setParallel(e.target.checked)}/> Request two file edits at once (uses more local resources)</label>
  <label><input type="checkbox" checked={secondReview} disabled={!!busy} onChange={e=>setSecondReview(e.target.checked)}/> Use local Llama for independent review</label>
  <h2>Project tasks</h2>
  <button disabled={!!busy||!task.trim()} onClick={()=>run('plan',JSON.stringify({role,task,files:targets.split('\n').map(f=>f.trim()).filter(Boolean)}))}>Save task</button>

@@ -9,7 +9,7 @@ test('local Qwen proposes eight independent changes without writing source',asyn
  const db=new DatabaseSync(':memory:')
  try{
   const worker=require('./team.cjs').team(require('./inference.cjs').ledger(db))
-  const result=await worker.propose(root,{files,role:'Frontend engineer',task:'In each file replace false with true. Preserve the existing named export and do not add any code.'},read,new AbortController().signal,console.log)
+  const result=await worker.propose(root,{files,parallel:true,role:'Frontend engineer',task:'In each file replace false with true. Preserve the existing named export and do not add any code.'},read,new AbortController().signal,console.log)
   assert.equal(result.changes.length,8)
   result.changes.forEach(({file,before,after},i)=>{
    assert.equal(file,files[i])

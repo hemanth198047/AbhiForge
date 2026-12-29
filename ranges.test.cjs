@@ -24,3 +24,31 @@ test('relevant late files reach the model and eight proposals remain independent
  task.files.push('next.js')
  await assert.rejects(worker.propose('demo',task,()=> 'old',signal,()=>{}),/eight/)
 })
+
+test('parallel team bounds in-flight work, preserves order and stops on failure',async()=>{
+ for(const fail of [false,true]){
+  let active=0,peak=0,calls=0
+  const worker=team({run:async()=>{
+   const id=calls++
+   active++
+   peak=Math.max(active,peak)
+   try{
+    await new Promise(resolve=>setTimeout(resolve,id===1?10:2))
+    if(fail&&id===2)throw Error('fixture stopped')
+    return {text:'const value = '+id}
+   }finally{active--}
+  }})
+  const files=['a.js','b.js','c.js','d.js']
+  const job=worker.propose('demo',{files,parallel:true,role:'Backend engineer',task:'update'},()=> 'old',new AbortController().signal,()=>{})
+  if(fail){
+   await assert.rejects(job,/fixture stopped/)
+   assert.equal(calls,3)
+  }else{
+   const result=await job
+   assert.deepEqual(result.changes.map(c=>c.file),files)
+   assert.equal(calls,6)
+  }
+  assert.equal(active,0)
+  assert.equal(peak,2)
+ }
+})

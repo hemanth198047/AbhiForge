@@ -6,3 +6,4 @@ Phase 15 | Added approved Java source-file assertion runner in Terminal.
 Phase 16 | Live eight-file proposal and dependency corpus search regressions passed.
 Phase 17 | Test inventory uses a bundled local MCP process with explicit approval.
 Phase 18 | Verified packaged runtime and OpenCode binary consistency. Corrected dependency inventory alias reporting.
+Phase 19 | Team can schedule two local file proposals concurrently. Sequential default preserved.
