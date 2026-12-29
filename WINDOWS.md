@@ -60,3 +60,4 @@ Before enabling this option, install and start Docker Desktop and obtain the exa
     docker --context desktop-linux pull python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
 
 Only indexed JS/CJS/MJS or Python sources enter temporary container storage. No working-tree mount, third-party dependencies, package manifests or external network. Snapshots are capped at 2,000 files and 8 MiB. The result covers only this subset. Run independent full-project CI before shipping. The container uses a non-root user, read-only root filesystem and resource limits. Test and propose fix performs one local attempt and stops at review. Approve or discard, then rerun tests.
+List test files launches the bundled test inventory MCP server as a separate process after approval. Only indexed paths are sent over standard input. The process runs with your Windows account permissions and exits after the request.

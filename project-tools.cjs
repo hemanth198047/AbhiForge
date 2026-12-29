@@ -4,6 +4,20 @@ const {InMemoryTransport}=require('@modelcontextprotocol/sdk/inMemory.js')
 const path=require('node:path').posix
 
 async function inspectProject(files,name){
+ if(name==='test_inventory'){
+  const {StdioClientTransport}=require('@modelcontextprotocol/sdk/client/stdio.js')
+  const transport=new StdioClientTransport({
+   command:process.execPath,args:[require.resolve('./inventory-server.cjs')],
+   env:{ELECTRON_RUN_AS_NODE:'1'},stderr:'ignore',cwd:require('node:path').dirname(process.execPath)
+  })
+  const client=new Client({name:'abhiforge',version:'1.0.0'})
+  try{
+   await client.connect(transport,{timeout:10000})
+   const result=await client.callTool({name,arguments:{files}},undefined,{timeout:10000})
+   if(result.isError)throw Error('Test inventory failed')
+   return result.content[0].text
+  }finally{await client.close()}
+ }
  const server=new McpServer({name:'abhiforge-project',version:'1.0.0'})
  const client=new Client({name:'abhiforge',version:'1.0.0'})
  const reply=lines=>({content:[{type:'text',text:lines.slice(0,50).join('\n')||'No matching files'}]})
@@ -23,8 +37,6 @@ async function inspectProject(files,name){
   const tested=new Set(files.filter(f=>test.test(f)).map(f=>f.replace(test,'')))
   return reply(files.filter(f=>/\.[cm]?[jt]sx?$/i.test(f)&&!test.test(f)&&!tested.has(f.slice(0,-path.extname(f).length))))
  })
- server.registerTool('test_inventory',{description:'List likely tests from indexed paths'},async()=>
-  reply(files.filter(f=>test.test(f)||/(?:^|\/)test_[^/]+\.py$|_test\.(py|go|rs)$|Tests?\.(cs|java)$/.test(f))))
  const [a,b]=InMemoryTransport.createLinkedPair()
  try{
   await server.connect(a)

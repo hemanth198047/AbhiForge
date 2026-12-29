@@ -4,3 +4,4 @@ Phase 13 | Snapshot type checks verified in unpacked Windows app. Full tsconfig 
 Phase 14 | Added bounded repair retries and separately approved test reruns for local Node repairs.
 Phase 15 | Added approved Java source-file assertion runner in Terminal.
 Phase 16 | Live eight-file proposal and dependency corpus search regressions passed.
+Phase 17 | Test inventory uses a bundled local MCP process with explicit approval.

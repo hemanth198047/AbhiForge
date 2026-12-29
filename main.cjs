@@ -202,7 +202,7 @@ app.whenReady().then(()=>{
   memoryView={...stats,skills:skills.list(state.root,rows),files:rows.map(({file,outline})=>({file,outline}))}
   if(action==='mcp'){
    if(!['folder_summary','test_candidates','test_inventory'].includes(value))throw Error('Unknown project tool')
-   if(await approve('Run '+value+'?', 'The built-in MCP server receives indexed project paths in memory for this request. No source contents, shell, network or write access.')){
+   if(await approve('Run '+value+'?', value==='test_inventory'?'Launch the bundled local MCP process? It receives indexed paths over standard input, without source contents. It runs under your account.':'The built-in MCP server receives indexed project paths in memory for this request. No source contents, shell, network or write access.')){
     memoryView.report=await require('./project-tools.cjs').inspectProject(rows.map(r=>r.file),value)
    }
   }

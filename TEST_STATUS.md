@@ -26,3 +26,4 @@ Phase 13 follow-up | Separate unpacked Windows build passed typecheck.test.cjs i
 Phase 14 | Build, checkpoint and four controls tests passed. Final three planning tests passed including cap, guardrails, desktop restart, real local Qwen repair and passing approved host rerun. Dialog approvals scripted. Repeated live failures and Docker not exercised.
 Phase 15 | Nine controls and engineering tests passed, including Java assertion failure, successful corrected run, no class files and rejected alternate command. Tested directly on host, no Java UI test.
 Phase 16 | node eight-live.test.cjs passed both live local Qwen tests. Eight distinct correct proposals, unchanged inputs. 2701 files indexed in 6696 ms, zero changed on rescan, ESLint no-debugger found. Direct worker tests, no desktop application of changes.
+Phase 17 | Seven tests passed including Electron inventory approval, real stdio transport, engineering and skills. Packaged MCP launch remains unverified.
