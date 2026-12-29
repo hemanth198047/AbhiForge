@@ -12,3 +12,4 @@ Phase 21 | Added 4 MiB editor and checkpoint support, paged explorer, bounded ra
 Phase 22 | Reuse the last completed Memory scan, bound semantic ranking and stream MCP test inventory.
 Phase 23 | Team supports line ranges in each of eight files.
 Phase 24 | Optional approved inline HTML interaction smoke checks at two widths.
+Phase 25 | Session-local file metadata reuse and packaged regression verification through Phase 24.

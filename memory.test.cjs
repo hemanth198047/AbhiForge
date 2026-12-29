@@ -69,3 +69,25 @@ test('saved scan statistics are scoped and refreshed only after success',async()
  assert.equal([...index.iterate(root)][0].outline,'a')
  db.close()
 })
+
+test('repeat scans reuse unchanged source metadata but verify context and rescan changes',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const file=path.join(root,'example.ts')
+ fs.writeFileSync(file,'const exampleName=1')
+ const db=new DatabaseSync(':memory:')
+ let reads=0,version='1'
+ const index=memory(db,()=>{reads++;return fs.readFileSync(file,'utf8')},path.join,()=>version)
+ await index.scan(root)
+ assert.equal((await index.scan(root)).reusedFiles,1)
+ assert.equal(reads,1)
+ fs.writeFileSync(file,'const anotherName=2')
+ assert.equal(index.context(root,'other.js','exampleName').files.length,0)
+ version='2'
+ assert.equal((await index.scan(root)).changed,1)
+ assert.equal(index.search(root,'anotherName').length,1)
+ fs.writeFileSync(file,'const password="fixture-only"')
+ version='3'
+ assert.equal((await index.scan(root)).withheld,1)
+ assert.equal(index.rows(root).length,0)
+ db.close()
+})

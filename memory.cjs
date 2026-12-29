@@ -19,12 +19,14 @@ function outline(file,source){
  }else for(const m of source.matchAll(/\b(?:def|fn|class|func|interface|struct|function|enum)\s+(\w+)/g))names.add(m[1])
  return [...names].join(' ').slice(0,600)
 }
-function memory(db,read,directory){
+function memory(db,read,directory,signature){
  db.exec('CREATE TABLE IF NOT EXISTS inventory(root TEXT,file TEXT,stamp TEXT,outline TEXT,bytes INTEGER,PRIMARY KEY(root,file)); CREATE TABLE IF NOT EXISTS notes(root TEXT PRIMARY KEY,text TEXT)')
  db.exec('CREATE TABLE IF NOT EXISTS responses(key TEXT PRIMARY KEY,value TEXT,created INTEGER)')
  const all=db.prepare('SELECT file,stamp,outline,bytes FROM inventory WHERE root=? ORDER BY file')
  db.exec('CREATE TEMP TABLE IF NOT EXISTS scanned(file TEXT PRIMARY KEY,stamp TEXT,outline TEXT,bytes INTEGER)')
- const prior=db.prepare('SELECT stamp,outline FROM inventory WHERE root=? AND file=?')
+ db.exec('CREATE TEMP TABLE IF NOT EXISTS metadata(root TEXT,file TEXT,signature TEXT,PRIMARY KEY(root,file)); CREATE TEMP TABLE IF NOT EXISTS pendingMetadata(file TEXT PRIMARY KEY,signature TEXT)')
+ const prior=db.prepare('SELECT i.stamp,i.outline,i.bytes,m.signature FROM inventory i LEFT JOIN metadata m USING(root,file) WHERE i.root=? AND i.file=?')
+ const saveMetadata=db.prepare('INSERT INTO pendingMetadata VALUES(?,?)')
  const put=db.prepare('INSERT INTO scanned VALUES(?,?,?,?)')
  const note=root=>db.prepare('SELECT text FROM notes WHERE root=?').get(root)?.text||''
  const rows=root=>all.all(root)
@@ -53,8 +55,9 @@ function memory(db,read,directory){
  async function scan(root,signal,progress=()=>{}){
   const start=Date.now()
   db.exec('DELETE FROM scanned')
+  db.exec('DELETE FROM pendingMetadata')
   const queue=[['',[]]]
-  let visited=0,changed=0,withheld=0
+  let visited=0,changed=0,withheld=0,reusedFiles=0
   while(queue.length){
    const [rel,parents]=queue.pop()
    let base
@@ -76,11 +79,21 @@ function memory(db,read,directory){
     if(rules.some(([prefix,matcher])=>matcher.ignores(relative.slice(prefix.length)+(entry.isDirectory()?'/':''))))continue
     if(entry.isDirectory()){queue.push([relative,rules]);continue}
     if(!entry.isFile()||/\.min\./.test(name))continue
-    let source
+    let source,key
+    const old=prior.get(root,relative)
+    if(signature){
+     try{key=signature(root,relative)}catch{continue}
+     if(key&&key===old?.signature){
+      put.run(relative,old.stamp,old.outline,old.bytes)
+      saveMetadata.run(relative,key)
+      reusedFiles++
+      continue
+     }
+    }
     try{source=read(root,relative)}catch{continue}
     if(risky(source)){withheld++;continue}
     const stamp=hash(source)
-    const old=prior.get(root,relative)
+    if(key)saveMetadata.run(relative,key)
     const same=old?.stamp===stamp
     const bytes=Buffer.byteLength(source)
     put.run(relative,stamp,same?old.outline:bytes>262144?'':outline(relative,source),bytes)
@@ -93,11 +106,13 @@ function memory(db,read,directory){
   try{
    removed=db.prepare('DELETE FROM inventory WHERE root=? AND file NOT IN (SELECT file FROM scanned)').run(root).changes
    db.prepare('INSERT OR REPLACE INTO inventory SELECT ?,s.* FROM scanned s LEFT JOIN inventory i ON i.root=? AND i.file=s.file WHERE i.stamp IS NOT s.stamp').run(root,root)
+   db.prepare('DELETE FROM metadata WHERE root=?').run(root)
+   db.prepare('INSERT INTO metadata SELECT ?,file,signature FROM pendingMetadata').run(root)
    db.exec('COMMIT')
   }catch(err){db.exec('ROLLBACK');throw err}
   const {total,bytes}=db.prepare('SELECT count(*) total,coalesce(sum(bytes),0) bytes FROM scanned').get()
   db.exec('DELETE FROM scanned')
-  const stats={total,bytes,visited,changed,withheld,removed,limited:false,ms:Date.now()-start}
+  const stats={total,bytes,visited,reusedFiles,changed,withheld,removed,limited:false,ms:Date.now()-start}
   lastScan={root,stats}
   return stats
  }

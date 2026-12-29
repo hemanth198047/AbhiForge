@@ -184,7 +184,7 @@ async function check(){
  await page.locator('[role=status]').filter({hasText:'Tests passed'}).waitFor()
  await page.getByText(/Fix addition/).waitFor()
  await click('Memory')
- await page.getByText(/^3 indexed · \d+ updated/).waitFor()
+ await page.getByText(/^3 indexed \(\d+\.\d MiB\) · \d+ updated/).waitFor()
  assert.equal(await page.getByLabel('Project notes').inputValue(),'Preserve named exports')
  await click('Chat')
  assert.equal(await page.getByLabel('Project permission').inputValue(),'Restricted autonomous')

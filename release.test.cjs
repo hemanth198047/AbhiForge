@@ -61,7 +61,7 @@ test('encrypted backup, safety copy, permission reset and unchanged files',async
   assert.equal(await page.getByLabel('Project permission').inputValue(),'Read only')
   await page.screenshot({path:path.join(root,'diagnostics.png')})
   await click('Memory')
-  await page.getByText(/^1 indexed · \d+ updated/).waitFor()
+  await page.getByText(/^1 indexed \(\d+\.\d MiB\) · \d+ updated/).waitFor()
   assert.equal(await page.getByLabel('Project notes').inputValue(),'Backup sentinel')
   assert.equal(fs.readFileSync(file,'utf8'),'const message="fixture"\n')
  }finally{await app.close()}
