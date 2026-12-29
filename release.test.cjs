@@ -2,7 +2,7 @@ const {test}=require('node:test')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 test('packaged runtime matches the current build',{skip:process.env.ABHIFORGE_PACKAGED!=='1'},()=>{
  const asar=require('@electron/asar')
- const archive=path.resolve('release','win-unpacked','resources','app.asar')
+ const archive=path.resolve(process.env.ABHIFORGE_TEST_RELEASE||'release','win-unpacked','resources','app.asar')
  const modules=fs.readdirSync('.').filter(name=>name.endsWith('.cjs')&&!name.endsWith('.test.cjs')&&
   !['launch-test.cjs','acceptance.cjs','build.cjs'].includes(name))
  const assets=fs.readdirSync('dist',{recursive:true}).map(name=>path.join('dist',name)).filter(name=>fs.statSync(name).isFile())
@@ -11,6 +11,19 @@ test('packaged runtime matches the current build',{skip:process.env.ABHIFORGE_PA
  }
  const metadata=JSON.parse(asar.extractFile(archive,'package.json').toString())
  assert.equal(metadata.version,require('./package.json').version)
+})
+test('packaged OpenCode matches installed platform package',{skip:process.env.ABHIFORGE_PACKAGED!=='1'},async()=>{
+ const {createHash}=require('node:crypto')
+ async function digest(file){
+  const hash=createHash('sha256')
+  for await(const chunk of fs.createReadStream(file))hash.update(chunk)
+  return hash.digest('hex')
+ }
+ const binary=path.join('node_modules','opencode-windows-x64','bin','opencode.exe')
+ const resources=path.resolve(process.env.ABHIFORGE_TEST_RELEASE||'release','win-unpacked','resources')
+ const installed=require('./node_modules/opencode-windows-x64/package.json')
+ assert.equal(installed.version,require('./package-lock.json').packages['node_modules/opencode-windows-x64'].version)
+ assert.equal(await digest(path.join(resources,'app.asar.unpacked',binary)),await digest(binary))
 })
 test('encrypted backup, safety copy, permission reset and unchanged files',async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))

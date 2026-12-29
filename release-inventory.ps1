@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $manifest = Get-Content -Raw -LiteralPath "$PSScriptRoot/package.json" | ConvertFrom-Json
-$packages = node -e "console.log(JSON.stringify(Object.entries(require(process.argv[1]).packages).filter(([key])=>key).map(([key,p])=>({key,version:p.version,license:p.license,dev:p.dev,integrity:p.integrity}))))" "$PSScriptRoot/package-lock.json" | ConvertFrom-Json
+$packages = node -e "console.log(JSON.stringify(Object.entries(require(process.argv[1]).packages).filter(([key])=>key).map(([key,p])=>({key,name:p.name,version:p.version,license:p.license,dev:p.dev,integrity:p.integrity}))))" "$PSScriptRoot/package-lock.json" | ConvertFrom-Json
 if ($LASTEXITCODE -or !$packages) { throw 'Unable to read the dependency lockfile' }
 $entries = foreach ($package in $packages) {
     $key = $package.key
     [pscustomobject]@{
-        Name = $key -replace '^.*node_modules/', ''
+        Name = if ($package.name) { $package.name } else { $key -replace '^.*node_modules/', '' }
         Version = $package.version
         License = if ($package.license) { $package.license } else { 'Review required' }
         Dependency = if ($package.dev) { 'Development or bundle input' } else { 'Runtime' }

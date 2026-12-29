@@ -5,3 +5,4 @@ Phase 14 | Added bounded repair retries and separately approved test reruns for 
 Phase 15 | Added approved Java source-file assertion runner in Terminal.
 Phase 16 | Live eight-file proposal and dependency corpus search regressions passed.
 Phase 17 | Test inventory uses a bundled local MCP process with explicit approval.
+Phase 18 | Verified packaged runtime and OpenCode binary consistency. Corrected dependency inventory alias reporting.
