@@ -122,6 +122,8 @@ function App(){
  {s.quality.issues.map((item,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',item.file)}>{item.file}</button><div>{item.line}</div><div>{item.rule}</div></div>)}</>}
  <h2>Static HTML preview</h2><p>Select an HTML file to inspect desktop and narrow layouts. Scripts and external assets are blocked.</p>
  <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('preview')}>Check layout</button>
+ <p>For trusted single-file apps, test inline scripts and the first visible non-submit button at two widths. External assets stay blocked.</p>
+ <button disabled={level<2||!!busy||!s.file?.endsWith('.html')} onClick={()=>run('interactive')}>Test inline interaction</button>
  {s.views&&<button disabled={!!busy||!!s.after} onClick={()=>{
   edit(('Improve this HTML. Preserve visible text. Use semantic landmarks, meaningful headings, accessible contrast, flexible widths and a viewport meta tag. Remove horizontal overflow. Include all CSS inline. No scripts. Browser findings: '+s.views!.map(v=>v.width+'px '+(v.overflow?'overflow ':'')+v.violations.map(a=>a.help).join(', ')).join(' / ')).slice(0,1000))
   pick('Chat')

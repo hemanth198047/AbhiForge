@@ -4,7 +4,7 @@ const {DatabaseSync}=require('node:sqlite')
 const {allowed,levels,audit,execute}=require('./controls.cjs')
 
 test('privileged operations fail closed at each level',()=>{
- for(const [action,min] of Object.entries({manual:1,restore:1,apply:1,test:2,terminal:2,propose:3})){
+ for(const [action,min] of Object.entries({interactive:2,manual:1,restore:1,apply:1,test:2,terminal:2,propose:3})){
   levels.forEach((level,i)=>assert.equal(allowed(level,action),i>=min))
   assert.equal(allowed('unknown',action),false)
  }

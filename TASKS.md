@@ -7,3 +7,4 @@ Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgra
 Phase 15 follow-up | Java standalone host runner implemented. Java build tools and container isolation remain open.
 Phase 20 | Complete the large-source stress run. Bound explorer rendering, large-file review, semantic search and MCP path batches.
 Phase 22 | Semantic and test discovery streaming implemented. Verify larger production projects and mixed files.
+Phase 24 | Standalone inline interaction covered. Multi-file web apps and full browser journeys remain open.

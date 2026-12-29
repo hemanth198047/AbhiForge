@@ -90,21 +90,35 @@ function exerciseControls(){
  }
  return checks
 }
-async function preview(html){
+async function clickCheck(){
+ const button=[...document.querySelectorAll('button:enabled')].find(el=>el.checkVisibility()&&!el.closest('[inert]')&&(!el.form||el.type==='button'))
+ if(!button)return {name:'Visible non-submit button found',pass:false}
+ const state=()=>[document.body.innerText.slice(0,50000),button.getAttribute('aria-expanded'),button.getAttribute('aria-pressed'),button.disabled].join('\n')
+ const before=state()
+ button.click()
+ await new Promise(resolve=>setTimeout(resolve,350))
+ return {name:'Button changed text or control state',pass:before!==state()}
+}
+async function preview(html,interactive=false){
+ if(Buffer.byteLength(html)>1024*1024)throw Error('HTML preview supports files up to 1 MiB')
  const {BrowserWindow,session}=require('electron')
  if(risky(html))throw Error('Remove possible credentials before previewing')
  const partition=session.fromPartition('preview-'+require('node:crypto').randomUUID())
+ partition.setPermissionCheckHandler(()=>false)
+ partition.on('will-download',event=>event.preventDefault())
  partition.setPermissionRequestHandler((w,p,cb)=>cb(false))
  partition.webRequest.onBeforeRequest((details,cb)=>cb({cancel:!details.url.startsWith('data:')}))
  const win=new BrowserWindow({show:false,useContentSize:true,width:1100,height:720,webPreferences:{
-  session:partition,sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+  session:partition,sandbox:true,contextIsolation:true,nodeIntegration:false,disableDialogs:true,backgroundThrottling:false}})
  const web=win.webContents
  web.setWindowOpenHandler(()=>({action:'deny'}))
  web.on('will-navigate',e=>e.preventDefault())
- const policy="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"
+ web.on('will-frame-navigate',event=>event.preventDefault())
+ const policy=(interactive?"script-src 'unsafe-inline'; ":"")+"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'"
  const url='data:text/html;charset=utf-8,'+encodeURIComponent('<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+html)
  const script=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8')
  const views=[]
+ const timeout=setTimeout(()=>{if(!win.isDestroyed())win.destroy()},30000)
  try{
   for(const width of [1100,390]){
    win.setContentSize(width,720)
@@ -113,9 +127,10 @@ async function preview(html){
    const data=await web.executeJavaScriptInIsolatedWorld(1001,[{code:'(async()=>{const result=await axe.run();return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,violations:result.violations.map(v=>({help:v.help,count:v.nodes.length}))}})()'}])
    const image=(await web.capturePage()).toDataURL()
    const checks=await web.executeJavaScriptInIsolatedWorld(1001,[{code:'('+exerciseControls.toString()+')()'}])
+   if(interactive)checks.push(await web.executeJavaScriptInIsolatedWorld(1001,[{code:'('+clickCheck.toString()+')()'}]))
    views.push({...data,image,checks})
   }
   return views
- }finally{win.destroy()}
+ }finally{clearTimeout(timeout);if(!win.isDestroyed())win.destroy()}
 }
 module.exports={inspect,preview}

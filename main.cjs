@@ -190,12 +190,16 @@ app.whenReady().then(()=>{
   }
   save()
  }
- if(action==='quality'||action==='preview'){
+ if(['quality','preview','interactive'].includes(action)){
   directory(state.root,'')
   const checker=require('./quality.cjs')
-  if(action==='preview'){
+  if(action==='preview'||action==='interactive'){
    if(!state.file?.endsWith('.html'))throw Error('Select an HTML file')
-   views=await checker.preview(read(state.root,state.file))
+   const html=read(state.root,state.file)
+   const interactive=action==='interactive'
+   if(!interactive||await approve('Run inline scripts and click a button?',state.file+'\nOnly use trusted HTML. Two temporary sandboxed browser views will run inline JavaScript and exercise controls. No Node integration. External assets are blocked.')){
+    views=await checker.preview(html,interactive)
+   }
   }
   controller??=new AbortController()
   const stats=await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
