@@ -16,6 +16,11 @@ const python=process.env.LOCALAPPDATA&&['315','314','313','312','311'].flatMap(v
  path.join(process.env.LOCALAPPDATA,'Programs','Python','Python'+v,'python.exe')
 ]).find(file=>require('node:fs').existsSync(file))
 if(python)commands.set('python -m unittest discover',[python,['-I','-B','-m','unittest','discover']])
+const javaHome=process.env.JAVA_HOME
+if(javaHome&&path.isAbsolute(javaHome)){
+ const java=path.join(javaHome,'bin','java.exe')
+ if(require('node:fs').existsSync(java))commands.set('java -ea Test.java',[java,['-ea','Test.java']])
+}
 function allowed(permission,action){
  const level=levels.indexOf(permission)
  if(!actions.includes(action))return false

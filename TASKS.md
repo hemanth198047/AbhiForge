@@ -4,3 +4,4 @@ Phase 9 follow-up | Check repeated repair failures under Docker and restart beha
 Phase 10 follow-up | FreeLLMAPI discovery only. No verified free cloud quotas, no remote inference. Local caps exclude OpenCode.
 Phase 11 follow-up | Full project type checking, browser application scripts, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
 Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgrade/uninstall required. Review OpenCode platform license and binary notices. Docker optional for Node/Python snapshots only. Host Git, OpenCode and other commands still require trusted projects.
+Phase 15 follow-up | Java standalone host runner implemented. Java build tools and container isolation remain open.

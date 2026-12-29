@@ -69,3 +69,4 @@ Direct edits support @lines 10-15 followed by a task. The selected excerpt must 
 
 Quality checks up to 100 syntax-valid TS and TSX files totaling at most 1 MiB from the first 300 indexed files. The in-memory TypeScript 5.9 checker uses bundled standard libraries and local imports. It ignores project configuration, external packages and missing-module diagnostics. Results may differ from a full project build.
 Restricted autonomous mode offers up to three reviewed Node repair proposals per run. Applying a repair prompts for separate approval to rerun tests. The last rerun only verifies the result. Decline to stop. Restarting clears automatic follow-up, preserving saved edits and proposals.
+On Windows with JAVA_HOME set to a JDK supporting source-file mode, Terminal offers java -ea Test.java. Use a standalone Test.java at the project root. This runs on the host even when Docker tests are selected. Approve only trusted code.

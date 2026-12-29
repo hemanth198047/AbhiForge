@@ -41,3 +41,15 @@ test('type checks skip withheld files and enforce the file cap',()=>{
  assert.match(report.issues[0].rule,/withheld/)
  assert.doesNotMatch(JSON.stringify(report),/sample-only/)
 })
+
+test('Java source runner enables assertions and leaves no class files',{skip:!commands.has('java -ea Test.java')},async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ for(const expected of [3,2]){
+  fs.writeFileSync(path.join(root,'Test.java'),'class Test { public static void main(String[] args){ assert 1+1=='+expected+'; } }')
+  const result=await execute(root,'java -ea Test.java')
+  assert.equal(result.ok,expected===2,result.text)
+  if(!result.ok)assert.match(result.text,/AssertionError/)
+ }
+ assert.deepEqual(fs.readdirSync(root),['Test.java'])
+ assert.throws(()=>execute(root,'java -ea Other.java'),/not approved/)
+})

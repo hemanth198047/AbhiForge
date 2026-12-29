@@ -24,3 +24,4 @@ Phase 12 | 0.4.0 packaged build with Docker enabled and -Gateway passed 29/29 wi
 Phase 13 | Build and 10 focused tests passed (engineering, controls, memory and static findings). Verified cross-file TS2322, TSX, credential filtering and 100-file cap. No packaged or live UI run for these changes.
 Phase 13 follow-up | Separate unpacked Windows build passed typecheck.test.cjs in Electron with cross-file TS2322.
 Phase 14 | Build, checkpoint and four controls tests passed. Final three planning tests passed including cap, guardrails, desktop restart, real local Qwen repair and passing approved host rerun. Dialog approvals scripted. Repeated live failures and Docker not exercised.
+Phase 15 | Nine controls and engineering tests passed, including Java assertion failure, successful corrected run, no class files and rejected alternate command. Tested directly on host, no Java UI test.
