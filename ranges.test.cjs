@@ -52,3 +52,12 @@ test('parallel team bounds in-flight work, preserves order and stops on failure'
   assert.equal(peak,2)
  }
 })
+
+test('multi-megabyte range preserves exact surrounding bytes',()=>{
+ const prefix='// line\r\n'.repeat(300000)
+ const source=prefix+'old\r\nend'
+ const edit=selection(source,'@lines 300001-300001 replace')
+ assert.equal(edit.text,'old\r\n')
+ assert.equal(edit.merge('new\r\n'),prefix+'new\r\nend')
+ assert.throws(()=>selection(source,'@lines 300003-300003 missing'),/Invalid/)
+})

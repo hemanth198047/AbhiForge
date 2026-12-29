@@ -14,6 +14,7 @@ function inspect(files,read){
   if(/\.test\.|\.spec\.|^test_|_test\./.test(file))tests++
   let source
   try{source=read(file)}catch{continue}
+  if(Buffer.byteLength(source)>262144){issues.push({file,rule:"Static analysis skipped above 256 KiB"});continue}
   if(risky(source)){issues.push({file,rule:'Possible credential · value withheld'});continue}
   if(['ts','tsx','jsx'].includes(ext)){
    parsed++

@@ -1,0 +1,22 @@
+const {test}=require('node:test')
+const fs=require('node:fs'),path=require('node:path')
+test('explorer pages and opens a multi-megabyte file',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ for(let i=0;i<105;i++)fs.writeFileSync(path.join(root,'a'+i+'.ts'),'const a=0')
+ fs.writeFileSync(path.join(root,'zz.md'),'sample text '.repeat(180000)+'last marker')
+ const app=await require('./launch-test.cjs').launch(root)
+ try{
+  await app.evaluate(({dialog},root)=>{dialog.showOpenDialog=async()=>({filePaths:[root]})},root)
+  const page=await app.firstWindow()
+  page.setDefaultTimeout(30000)
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Open project')
+  await click('Next files')
+  await click('zz.md')
+  await page.locator('details pre').filter({hasText:/last marker$/}).waitFor({state:'attached'})
+  await click('Memory')
+  await click('Reindex')
+  await page.getByLabel('Find files or symbols').fill('zz.md')
+  await page.locator('article .event button').filter({hasText:'zz.md'}).waitFor()
+ }finally{await app.close()}
+})

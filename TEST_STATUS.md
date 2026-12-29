@@ -30,3 +30,4 @@ Phase 17 | Seven tests passed including Electron inventory approval, real stdio 
 Phase 18 | Fresh .evidence-phase17 unpacked build passed five MCP, repair and typecheck tests plus runtime and OpenCode digest checks. Disposable inventory fixture listed TypeScript 5.9.3 and 7.1.2 and flagged OpenCode 1.19.6. No installer rebuilt.
 Phase 19 | Build and five tests passed. Live Qwen eight-file worker run with parallel enabled, daily ledger limits, range and ranking checks, simulated concurrency peak of two, ordered results and failure cleanup. No parallel UI or GPU throughput measurement.
 Phase 20 | Build, Electron typecheck and MCP inventory, skills and three memory tests passed. Large fixture run in progress.
+Phase 21 | Build and 11 tests passed including desktop page two and search for a 2.16 MB file, CRLF edit at line 300001, multi-megabyte checkpoint restoration and engineering checks.

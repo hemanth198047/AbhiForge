@@ -6,6 +6,24 @@ import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
 type State=Resources & {isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
+function reviewDiff(before:string,after:string){
+ if(before.length+after.length<500000){
+  const diff=diffLines(before,after,{timeout:250,maxEditLength:4000})
+  if(diff)return diff
+ }
+ // Keep every changed character visible without splitting millions of lines.
+ let left=0,right=0
+ const length=Math.min(before.length,after.length)
+ while(left<length&&before[left]===after[left])left++
+ while(right<length-left&&before[before.length-right-1]===after[after.length-right-1])right++
+ left=Math.max(0,left-100)
+ right=Math.max(0,right-100)
+ return [
+  {added:false,removed:false,value:'Changed region with context. Unchanged characters omitted at start '+left+', end '+right+'\n'},
+  {added:false,removed:true,value:before.slice(left,before.length-right)},
+  {added:true,removed:false,value:after.slice(left,after.length-right)}
+ ]
+}
 function App(){
  const [s,set]=useState<State>({files:[],messages:[]})
  const [busy,wait]=useState(''),[error,warn]=useState(''),[draft,edit]=useState(''),[output,show]=useState('')
@@ -41,6 +59,10 @@ function App(){
  }
  useEffect(()=>{forge.stream(show);run('refresh')},[])
  useEffect(()=>{end.current?.scrollIntoView()},[output,s.messages.length])
+ const [page,setPage]=useState(0)
+ useEffect(()=>setPage(0),[s.root,s.folder])
+ const folders=s.folders||[],count=folders.length+s.files.length
+ const start=Math.min(page,Math.max(0,Math.ceil(count/100)-1))*100
  return <main>
  <aside><h1><span>AF</span> AbhiForge</h1>
  <button disabled={!!busy} onClick={()=>run('open')}>Open project</button>
@@ -49,8 +71,9 @@ function App(){
  {!!s.pending?.length&&<details><summary>Pending edits ({s.pending.length})</summary>{s.pending.map(f=><button key={f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</details>}
  <nav aria-label="Project explorer">
  {s.folder&&<button disabled={!!busy} onClick={()=>run('folder',s.folder!.split('/').slice(0,-1).join('/'))}>↑ {s.folder}</button>}
- {s.folders?.map(f=><button key={f} disabled={!!busy} onClick={()=>run('folder',relative(f))}>{f}/</button>)}
- {s.files.map(f=><button key={f} aria-pressed={s.file===relative(f)} disabled={!!busy} onClick={()=>run('read',relative(f))}>{f}</button>)}</nav>
+ {count>100&&<div><button disabled={!start} onClick={()=>setPage(start/100-1)}>Previous files</button>{start+1}?{Math.min(count,start+100)} of {count}<button disabled={start+100>=count} onClick={()=>setPage(start/100+1)}>Next files</button></div>}
+ {folders.slice(start,start+100).map(f=><button key={f} disabled={!!busy} onClick={()=>run('folder',relative(f))}>{f}/</button>)}
+ {s.files.slice(Math.max(0,start-folders.length),Math.max(0,start+100-folders.length)).map(f=><button key={f} aria-pressed={s.file===relative(f)} disabled={!!busy} onClick={()=>run('read',relative(f))}>{f}</button>)}</nav>
  <footer><b>Zero cost · Local only</b><div className="gateway">FreeLLMAPI · {s.gateway?.status}
  {s.gateway?.total!==undefined&&<div>{s.gateway.available} of {s.gateway.total} available<br/>Cloud inference disabled</div>}
  <button disabled={!!busy} onClick={()=>run(s.gateway?.enabled?'disconnect':'connect')}>{s.gateway?.enabled?'Disconnect':'Connect FreeLLMAPI'}</button></div>
@@ -165,13 +188,13 @@ function App(){
  {!s.file?<><h2 className="welcome">{s.root?'Choose a source file':'Open a project to begin'}</h2><p>Review a local edit, apply it with approval, then run Node tests.</p></>:<details open={!s.messages.length}><summary>Source · {s.file}</summary><pre>{s.before}</pre></details>}
  {s.messages.map((m,i)=><div key={i}><h2>{m.role}</h2><pre>{m.text}</pre></div>)}
  {busy==='generate'&&<pre>{output||'Generating locally…'}</pre>}
- {s.after&&<><h2>Review changes · {s.file}</h2><pre>{diffLines(s.before!,s.after).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
+ {s.after&&<><h2>Review changes · {s.file}</h2><pre>{reviewDiff(s.before!,s.after).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
  <button className="primary" disabled={!!busy||level<1} onClick={()=>run('apply')}>Apply changes</button>{' '}
  <button disabled={!!busy} onClick={()=>run('discard')}>Discard proposal</button></>}
  {s.checkpoint&&!s.after&&<details>
  <summary>Checkpoint · {s.checkpoint.head?.slice(0,8)||'Local'} </summary>
  <p>Review the previous version of {s.file} before restoring.</p>
- <pre>{diffLines(s.checkpoint.replacement,s.checkpoint.original).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
+ <pre>{reviewDiff(s.checkpoint.replacement,s.checkpoint.original).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
  <button type="button" disabled={!!busy||level<1} onClick={()=>run('restore',s.checkpoint!.id)}>Restore checkpoint</button>
  </details>}
  <div ref={end}/></article>
