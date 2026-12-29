@@ -25,3 +25,4 @@ Phase 13 | Build and 10 focused tests passed (engineering, controls, memory and 
 Phase 13 follow-up | Separate unpacked Windows build passed typecheck.test.cjs in Electron with cross-file TS2322.
 Phase 14 | Build, checkpoint and four controls tests passed. Final three planning tests passed including cap, guardrails, desktop restart, real local Qwen repair and passing approved host rerun. Dialog approvals scripted. Repeated live failures and Docker not exercised.
 Phase 15 | Nine controls and engineering tests passed, including Java assertion failure, successful corrected run, no class files and rejected alternate command. Tested directly on host, no Java UI test.
+Phase 16 | node eight-live.test.cjs passed both live local Qwen tests. Eight distinct correct proposals, unchanged inputs. 2701 files indexed in 6696 ms, zero changed on rescan, ESLint no-debugger found. Direct worker tests, no desktop application of changes.

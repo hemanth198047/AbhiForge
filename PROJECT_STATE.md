@@ -3,3 +3,4 @@ Phase 13 in progress | Local TypeScript snapshot checks added to Quality in deve
 Phase 13 | Snapshot type checks verified in unpacked Windows app. Full tsconfig support pending.
 Phase 14 | Added bounded repair retries and separately approved test reruns for local Node repairs.
 Phase 15 | Added approved Java source-file assertion runner in Terminal.
+Phase 16 | Live eight-file proposal and dependency corpus search regressions passed.
