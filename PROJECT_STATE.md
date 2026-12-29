@@ -18,3 +18,4 @@ Phase 27 | Automatic selection of named JS/TS declarations for larger files in C
 Phase 28 | Eight-file approval and recovery verified. Unpacked Windows development build under release/phase28/win-unpacked. Existing 0.5.0 installer predates automatic selection.
 Phase 29 | Added automatic Python selection in Chat and Team including decorated functions and qualified methods.
 Phase 30 | JS/TS qualified method selection. Latest unsigned portable app in release/phase30/win-unpacked. Existing installer unchanged.
+Phase 31 | Separate short-lived local inference workers for Team operations. Parent retains ledger and proposal controls.

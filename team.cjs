@@ -45,6 +45,8 @@ function team(usage){
   return reports
  }
  async function propose(root,assignment,read,signal,progress){
+  const ask=(root,model,signal,prompt,system)=>usage.run(root,[model],signal,
+   name=>require('./team-worker.cjs').request(name,prompt,signal,system))
   const {files,task,role}=assignment
   if(!Array.isArray(files)||!files.length||files.length>8||new Set(files.map(f=>target(f).file.toLowerCase())).size!==files.length||
      !roles.includes(role)||typeof task!=='string'||!task.trim()||task.length>700||risky(task))throw Error('Choose a task, a role and up to eight distinct files')

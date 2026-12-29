@@ -92,7 +92,7 @@ function App(){
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
  {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
  {panel==='Team'&&<article>
- <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger JS, TS or Python files name one declaration per file (including Class.method) or specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local Qwen plans and edits. No automatic writes.</p>
+ <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger JS, TS or Python files name one declaration per file (including Class.method) or specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local workers plan, edit and review. Each file needs approval before writing.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
  <label>Implementer <select aria-label="Implementer" value={role} onChange={e=>choose(e.target.value)}>{s.roles?.map(v=><option key={v}>{v}</option>)}</select></label>
  <textarea className="notes" aria-label="Task" maxLength={700} placeholder="Describe the change" value={task} onChange={e=>assign(e.target.value)}/>
