@@ -23,3 +23,21 @@ test('syntax findings withhold source, MCP lists test paths only',async()=>{
  const files=['lib/test_bill.py','math_test.go','AppTest.java','x.spec.ts','BillTests.cs']
  assert.equal(await require('./project-tools.cjs').inspectProject([...files,'app.py'],'test_inventory'),files.join('\n'))
 })
+
+test('snapshot checks local imports and withholds diagnostic values',()=>{
+ const data={'src/a.ts':'export const n = 2','src/b.ts':"import {n} from './a'\nconst value: string = n",'ok.tsx':'const a: number = [1].length; const el = <p/>'}
+ const report=require('./quality.cjs').inspect(Object.keys(data).map(file=>({file})),file=>data[file])
+ assert.equal(report.checked,3)
+ assert.deepEqual(report.issues,[{file:'src/b.ts',line:2,rule:'TS2322 Incompatible assignment'}])
+})
+
+test('type checks skip withheld files and enforce the file cap',()=>{
+ const data={'secret.ts':'const password="sample-only"'}
+ for(let i=0;i<101;i++)data[i+'.ts']='export const ok = true'
+ const report=require('./quality.cjs').inspect(Object.keys(data).map(file=>({file})),file=>data[file])
+ assert.equal(report.checked,100)
+ assert.equal(report.skipped,1)
+ assert.equal(report.count,1)
+ assert.match(report.issues[0].rule,/withheld/)
+ assert.doesNotMatch(JSON.stringify(report),/sample-only/)
+})

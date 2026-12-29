@@ -37,7 +37,7 @@ Use npm.cmd test -- --controls for the shorter desktop controls suite. Use node 
 
 ## Git and pending edits
 
-Open the repository root with Approved commands permission. Git shows recent commits and the selected file’s staged and unstaged changes. Staging and local commits require approval. A commit is refused when another file is staged or the selected file has further changes. Git hooks and filters can run, so use trusted projects. There is no automatic push. Reviewed drafts remain in Pending edits across file switches and restarts. Approval applies to one file at a time.
+Open the repository root with Approved commands permission. Git shows recent commits and the selected fileï¿½s staged and unstaged changes. Staging and local commits require approval. A commit is refused when another file is staged or the selected file has further changes. Git hooks and filters can run, so use trusted projects. There is no automatic push. Reviewed drafts remain in Pending edits across file switches and restarts. Approval applies to one file at a time.
 
 Terminal output streams during commands. Activity displays 100 events and retains 1,000 per project. Closing a modified editor asks before discarding unsaved text.
 
@@ -66,3 +66,5 @@ In Team, choose Restricted autonomous for a bounded local run. Enter a task, sel
 Run benchmark measures nine short tasks per eligible model. It parses answers without executing generated code. The Adaptive profile ranks eligible results by passed checks and then time. These checks measure a narrow sample, not general coding ability.
 
 Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.
+
+Quality checks up to 100 syntax-valid TS and TSX files totaling at most 1 MiB from the first 300 indexed files. The in-memory TypeScript 5.9 checker uses bundled standard libraries and local imports. It ignores project configuration, external packages and missing-module diagnostics. Results may differ from a full project build.

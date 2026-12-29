@@ -1,1 +1,3 @@
 ﻿Phase 12 | Add offline Docker test isolation and Windows release verification. Local inference only. 0.4.0 unsigned setup built. Packaged regression and gateway acceptance passed. Installation and signing remain unverified. See TEST_STATUS and TASKS for scope and remaining work.
+Phase 13 in progress | Local TypeScript snapshot checks added to Quality in development. Packaged release remains 0.4.0.
+Phase 13 | Snapshot type checks verified in unpacked Windows app. Full tsconfig support pending.

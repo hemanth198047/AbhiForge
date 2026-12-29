@@ -6,7 +6,8 @@ function inspect(files,read){
  const linter=new Linter()
  const issues=[],types={}
  let tests=0,linted=0,parsed=0
- const graph=new Map()
+ const graph=new Map(),sources=new Map()
+ let bytes=0,skipped=0
  for(const {file} of files){
   const ext=path.extname(file).slice(1)
   types[ext]=(types[ext]||0)+1
@@ -18,6 +19,14 @@ function inspect(files,read){
    parsed++
    try{
     require('@babel/parser').parse(source,{sourceType:'unambiguous',plugins:[...(ext!=='jsx'?['typescript']:[]),...(ext!=='ts'?['jsx']:[])]})
+    if(ext!=='jsx'){
+     const size=Buffer.byteLength(source)
+     if(sources.size>=100||bytes+size>1024*1024)skipped++
+     else{
+      sources.set('/project/'+file,source)
+      bytes+=size
+     }
+    }
    }catch(err){issues.push({file,line:err.loc?.line,rule:'Check '+ext+' syntax'})}
    continue
   }
@@ -38,7 +47,8 @@ function inspect(files,read){
    if(file<match&&graph.get(match)?.some(t=>t===file||t+'.js'===file))issues.push({file,rule:'Circular import with '+match})
   }
  }
- return {types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
+ require("./typecheck.cjs")(sources,issues)
+ return {checked:sources.size,skipped,types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
 }
 function exerciseControls(){
  const checks=[]
