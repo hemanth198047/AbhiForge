@@ -1,4 +1,4 @@
-# AbhiForge 0.4.0 for Windows x64
+# AbhiForge 0.5.0 for Windows x64
 
 ## Local test build
 
@@ -62,3 +62,7 @@ Before enabling this option, install and start Docker Desktop and obtain the exa
 Only indexed JS/CJS/MJS or Python sources enter temporary container storage. No working-tree mount, third-party dependencies, package manifests or external network. Snapshots are capped at 2,000 files and 8 MiB. The result covers only this subset. Run independent full-project CI before shipping. The container uses a non-root user, read-only root filesystem and resource limits. Test and propose fix performs one local attempt and stops at review. Approve or discard, then rerun tests.
 List test files launches the bundled test inventory MCP server as a separate process after approval. Only indexed paths are sent over standard input. The process runs with your Windows account permissions and exits after the request.
 The packaged binary regression compares the OpenCode executable with the installed platform dependency and checks its version against the lockfile. This does not establish redistribution rights. The Windows package for 1.19.6 contains only package.json and the executable, with no license field. Resolve upstream license and embedded notices before distribution.
+
+## Large projects
+
+Choose the project folder. Memory indexes supported text files across folders and returns up to 100 text matches. Reindex after external changes. Each editable file can contain up to 4 MiB of UTF-8. Use src/app.ts @lines 30-65 in Team or start a Chat request with @lines 30-65. Each model excerpt must fit 6 KB. Static checks cover the first 300 indexed files and skip files over 256 KiB.

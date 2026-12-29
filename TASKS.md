@@ -2,9 +2,9 @@ Phase 7 | Run the prepared installer lifecycle smoke test on an isolated Windows
 Phase 8 follow-up | Verify eight-file approval and recovery through the desktop. Live worker proposals and dependency corpus search passed. Team and OpenCode inputs remain bounded.
 Phase 9 follow-up | Check repeated repair failures under Docker and restart behavior. Two concurrent file requests supported. Separate agent processes and independent task scheduling remain open.
 Phase 10 follow-up | FreeLLMAPI discovery only. No verified free cloud quotas, no remote inference. Local caps exclude OpenCode.
-Phase 11 follow-up | Full project type checking, browser application scripts, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
+Phase 11 follow-up | Full project type checking, multi-file interactive browser apps, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
 Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgrade/uninstall required. Review OpenCode platform license and binary notices. Docker optional for Node/Python snapshots only. Host Git, OpenCode and other commands still require trusted projects.
 Phase 15 follow-up | Java standalone host runner implemented. Java build tools and container isolation remain open.
-Phase 20 | Complete the large-source stress run. Bound explorer rendering, large-file review, semantic search and MCP path batches.
+Phase 20 | Stress scan, explorer paging, compact review, bounded ranking and MCP batches passed. Validate on additional real-world repositories.
 Phase 22 | Semantic and test discovery streaming implemented. Verify larger production projects and mixed files.
 Phase 24 | Standalone inline interaction covered. Multi-file web apps and full browser journeys remain open.

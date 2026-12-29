@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $dir = New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot ('.evidence-' + [guid]::NewGuid()))
 $share = New-Item -ItemType Directory -Path (Join-Path $dir.FullName 'input')
-foreach ($version in @('0.3.0','0.4.0')) {
+foreach ($version in @('0.4.0','0.5.0')) {
     $file = "AbhiForge-$version-x64-Setup.exe"
     Copy-Item -LiteralPath "$PSScriptRoot/release/$file" -Destination $share.FullName
 }
@@ -26,7 +26,7 @@ function Wait-ForCondition([scriptblock]$check) {
 }
 $app = Join-Path $target 'AbhiForge.exe'
 $profile = Join-Path $env:TEMP 'ForgeSmoke'
-foreach ($version in @('0.3.0','0.4.0')) {
+foreach ($version in @('0.4.0','0.5.0')) {
     Invoke-Setup "$PSScriptRoot\AbhiForge-$version-x64-Setup.exe" @('/S',"/D=$target")
     Wait-ForCondition { (Test-Path -LiteralPath $app) -and (Get-Item -LiteralPath $app).VersionInfo.FileVersion -eq $version }
     $desktop = Start-Process -FilePath $app -ArgumentList "--user-data-dir=$profile" -PassThru
