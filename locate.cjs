@@ -1,6 +1,7 @@
 // Parse only the selected file, without loading project configuration or imports.
 function locate(source,file,task){
  const fallback='Use @lines 10-20 followed by the change, or add @lines 10-20 after a Team path.'
+ if(/\.py$/i.test(file))return require('./python-range.cjs').pythonRange(source,task,fallback)
  if(!/\.[cm]?[jt]sx?$/i.test(file))throw Error(fallback)
  const names=new Set(task.match(/[A-Za-z_$][\w$]*/g)||[])
  const ts=require('ts-checker')

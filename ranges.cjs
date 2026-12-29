@@ -2,7 +2,17 @@ const maxBytes=4*1024*1024
 function selection(source,instruction,file){
  if(file&&!instruction.startsWith('@lines')&&Buffer.byteLength(source)>6000){
   const automatic=require('./locate.cjs').locate(source,file,instruction)
-  return {...selection(source,automatic+' '+instruction),automatic}
+  const excerpt=selection(source,automatic+' '+instruction)
+  if(/\.py$/i.test(file)){
+   const indent=excerpt.text.match(/^[ \t]*/)[0]
+   excerpt.instruction+=' Preserve Python indentation and decorators.'
+   const merge=excerpt.merge
+   excerpt.merge=answer=>{
+    if(answer.match(/^[ \t]*/)[0]!==indent)throw Error('Python indentation changed. Review the requested range.')
+    return merge(answer)
+   }
+  }
+  return {...excerpt,automatic}
  }
  const range=/^@lines\s+(\d+)-(\d+)\s+([\s\S]+)$/.exec(instruction)
  let prefix='',suffix='',text=source

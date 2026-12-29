@@ -16,3 +16,4 @@ Phase 25 | Session-local file metadata reuse and packaged regression verificatio
 Phase 26 | 0.5.0 Windows x64 unsigned local build. 26,001-file fixture passed, packaged tests and acceptance passed on rerun. Installer lifecycle and signing pending. Local inference only.
 Phase 27 | Automatic selection of named JS/TS declarations for larger files in Chat and Team. Development build only.
 Phase 28 | Eight-file approval and recovery verified. Unpacked Windows development build under release/phase28/win-unpacked. Existing 0.5.0 installer predates automatic selection.
+Phase 29 | Added automatic Python selection in Chat and Team including decorated functions and qualified methods.

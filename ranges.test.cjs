@@ -92,3 +92,21 @@ test('automatic TS selection keeps exact boundaries and refuses ambiguous target
  assert.throws(()=>selection('const big="'+ 'x'.repeat(6100)+'"','update big','a.js'),/exceeds/)
  assert.equal(selection(source,'@lines 702-702 fix total and limit','cart.ts').text,' return x+1\r\n')
 })
+
+test('automatic Python ranges include decorators, async definitions and qualified methods',()=>{
+ const prefix='# unrelated\r\n'.repeat(700)
+ const first='@memoize\r\nasync def get_total(x):\r\n    return x\r\n'
+ const method='    @staticmethod\r\n    def cost():\r\n        return 1\r\n'
+ const source=prefix+first+'\r\nclass Basket:\r\n'+method+'    def other(self): pass\r\n'
+ const choose=task=>selection(source,task,'billing.py')
+ const lf=prefix+'def enabled():\n    return False\n# end\n'
+ assert.equal(selection(lf,'Fix enabled','a.py').text,'def enabled():\n    return False\n')
+ assert.equal(choose('Fix get_total.').text,first)
+ assert.equal(choose('Fix Basket.cost').text,method)
+ assert.equal(choose('Fix Basket.cost').automatic,'@lines 706-708')
+ assert.throws(()=>choose('Fix Basket.cost').merge('def cost(): pass'),/indentation/)
+ assert.throws(()=>choose('Fix get_total and Basket.cost'),/Multiple/)
+ assert.throws(()=>choose('Fix cost'),/Name one/)
+ assert.throws(()=>selection(source+'def broken(:','Fix Basket','a.py'),/syntax/)
+ assert.equal(selection(prefix+'def last(): pass','fix last','a.py').merge('def last(): return 1\n'),prefix+'def last(): return 1')
+})
