@@ -3,12 +3,20 @@ function locate(source,file,task){
  const fallback='Use @lines 10-20 followed by the change, or add @lines 10-20 after a Team path.'
  if(/\.py$/i.test(file))return require('./python-range.cjs').pythonRange(source,task,fallback)
  if(!/\.[cm]?[jt]sx?$/i.test(file))throw Error(fallback)
- const names=new Set(task.match(/[A-Za-z_$][\w$]*/g)||[])
+ const names=new Set(task.match(/[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g)||[])
  const ts=require('ts-checker')
  const tree=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,false)
  if(tree.parseDiagnostics.length)throw Error('Source has syntax errors. '+fallback)
  let match
  for(const entry of tree.statements){
+  if(ts.isClassDeclaration(entry)&&entry.name){
+   for(const member of entry.members){
+    if(!ts.isMethodDeclaration(member)||!ts.isIdentifier(member.name))continue
+    if(!names.has(entry.name.text+'.'+member.name.text))continue
+    if(match)throw Error('Multiple declarations match. '+fallback)
+    match=member
+   }
+  }
   const bindings=ts.isVariableStatement(entry)?entry.declarationList.declarations:
    ts.isFunctionDeclaration(entry)||ts.isClassDeclaration(entry)||ts.isInterfaceDeclaration(entry)||ts.isTypeAliasDeclaration(entry)||ts.isEnumDeclaration(entry)?[entry]:[]
   if(!bindings.some(b=>b.name&&ts.isIdentifier(b.name)&&names.has(b.name.text)))continue

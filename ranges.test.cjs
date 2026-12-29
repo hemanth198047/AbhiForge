@@ -110,3 +110,17 @@ test('automatic Python ranges include decorators, async definitions and qualifie
  assert.throws(()=>selection(source+'def broken(:','Fix Basket','a.py'),/syntax/)
  assert.equal(selection(prefix+'def last(): pass','fix last','a.py').merge('def last(): return 1\n'),prefix+'def last(): return 1')
 })
+
+test('qualified JS/TS methods select the requested class and reject overloads',()=>{
+ const prefix='// context\n'.repeat(800)
+ const first='class First {\n  total(){return 1}\n}\n'
+ const method='  async total(x: number){\n    return x\n  }\n'
+ const source=prefix+first+'export class Second {\n'+method+'}'
+ const pick=prompt=>selection(source,prompt,'bill.ts')
+ assert.equal(pick('Fix Second.total.').text,method)
+ assert.equal(pick('Change First.total').text,'  total(){return 1}\n')
+ assert.throws(()=>pick('Change total'),/Name one/)
+ assert.throws(()=>pick('Change First.total and Second.total'),/Multiple/)
+ assert.throws(()=>selection(prefix+'class A {\n f(x:string):string;\n f(x:any){ return x }\n}', 'fix A.f','a.ts'),/Multiple/)
+ assert.throws(()=>selection(prefix+'class A { f(){return 2} }','fix A.f','a.js'),/shares/)
+})

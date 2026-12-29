@@ -17,3 +17,4 @@ Phase 26 | 0.5.0 Windows x64 unsigned local build. 26,001-file fixture passed, p
 Phase 27 | Automatic selection of named JS/TS declarations for larger files in Chat and Team. Development build only.
 Phase 28 | Eight-file approval and recovery verified. Unpacked Windows development build under release/phase28/win-unpacked. Existing 0.5.0 installer predates automatic selection.
 Phase 29 | Added automatic Python selection in Chat and Team including decorated functions and qualified methods.
+Phase 30 | JS/TS qualified method selection. Latest unsigned portable app in release/phase30/win-unpacked. Existing installer unchanged.

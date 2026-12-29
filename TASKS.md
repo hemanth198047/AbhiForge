@@ -8,4 +8,4 @@ Phase 15 follow-up | Java standalone host runner implemented. Java build tools a
 Phase 20 | Stress scan, explorer paging, compact review, bounded ranking and MCP batches passed. Validate on additional real-world repositories.
 Phase 22 | Semantic and test discovery streaming implemented. Verify larger production projects and mixed files.
 Phase 24 | Standalone inline interaction covered. Multi-file web apps and full browser journeys remain open.
-Phase 27 | Automatic selection covers named top-level JS/TS declarations. Python functions, classes and Class.method supported in Phase 29. Nested JS/TS symbols still need ranges.
+Phase 27 | Automatic selection covers named top-level JS/TS declarations. Python functions, classes and Class.method supported in Phase 29. Named JS/TS methods on top-level classes supported in Phase 30. Overloads and deeper nesting require ranges.
