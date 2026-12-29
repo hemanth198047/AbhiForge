@@ -39,6 +39,8 @@ function App(){
   const timer=setTimeout(()=>forge.search(root,query).then(rows=>{if(active)setMatches(rows)}).catch(()=>{if(active)warn('Search failed')}),120)
   return ()=>{active=false;clearTimeout(timer)}
  },[query,s.memoryView,s.root])
+ const [queued,queue]=useState<string[]>([])
+ const selected=queued.filter(id=>s.tasks?.some(t=>t.id===id&&t.status!=='Done'&&t.files.length))
  const [parallel,setParallel]=useState(false)
  const [secondReview,setSecondReview]=useState(false)
  const [message,setMessage]=useState('')
@@ -49,6 +51,7 @@ function App(){
  if(dirty&&a!=='manual'){warn('Review or reset the draft first.');return}
  wait(a);warn('');show('')
  try{const next=await forge.run(a,v);set(next)
+ if(['plan','open','team'].includes(a))queue([])
  if(a==='index'||a==='notes')note(next.notes||'')
  if(a==='open'){search('');target('');assign('')}
  if(['repair','team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
@@ -103,7 +106,13 @@ function App(){
  <label><input type="checkbox" checked={secondReview} disabled={!!busy} onChange={e=>setSecondReview(e.target.checked)}/> Use local Llama for independent review</label>
  <h2>Project tasks</h2>
  <button disabled={!!busy||!task.trim()} onClick={()=>run('plan',JSON.stringify({role,task,files:targets.split('\n').map(f=>f.trim()).filter(Boolean)}))}>Save task</button>
+ {(s.tasks?.length||0)>=2&&<>
+ <p>Choose two unfinished tasks with separate files (eight files total). Each task runs one request at a time. Both must succeed before you can review edits.</p>
+ <button disabled={level!==3||!!busy||selected.length!==2} onClick={()=>run('team',JSON.stringify({taskIds:selected,secondReview}))}>Run two tasks</button>
+ </>}
  {s.tasks?.map(t=><div key={t.id}><p>{t.task}</p>
+ <label><input type="checkbox" aria-label={'Queue '+t.task} checked={selected.includes(t.id)} disabled={!!busy||!t.files.length||t.status==='Done'||(selected.length>=2&&!selected.includes(t.id))} onChange={e=>queue(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/> Include in pair</label>
+ <p>{t.files.join(', ')}</p>
  <select disabled={!!busy} aria-label={'Status of '+t.task} value={t.status} onChange={e=>run('plan',JSON.stringify({id:t.id,status:e.target.value}))}>{['Planned','Active','Done'].map(v=><option key={v}>{v}</option>)}</select>
  <button disabled={!!busy} onClick={()=>{assign(t.task);choose(t.role);target(t.files.join('\n'))}}>Load task</button>
  <button disabled={!!busy} onClick={()=>run('plan',JSON.stringify({id:t.id,status:'Remove'}))}>Remove task</button></div>)}

@@ -177,17 +177,19 @@ app.whenReady().then(()=>{
    state.benchmarked=Date.now()
   }else{
    const input=JSON.parse(value)
-   if(!Array.isArray(input.files)||input.files.some(file=>pending().includes(require('./team.cjs').target(file).file)))throw Error('Review existing proposals first')
-   const result=await workers.propose(state.root,input,read,controller.signal,progress)
-   if(!result.changes.length)throw Error('No changes proposed')
+   const result=await require('./scheduler.cjs').schedule({
+    root:state.root,input,tasks:state.tasks,pending:pending(),read,propose:workers.propose,
+    signal:controller.signal,progress
+   })
+   const previous=state
    db.exec('BEGIN')
    try{
     for(const c of result.changes)db.prepare('INSERT INTO proposals VALUES(?,?,?,?)').run(state.root,c.file,c.before,c.after)
-    Object.assign(state,result.changes[0],{status:'Review required'})
-    state.messages.push({role:'Principal architect',text:result.plan},{role:input.role,text:result.targets.join(', ')},{role:'Code reviewer',text:result.review})
+    state={...state,...result.changes[0],status:'Review required',messages:[...state.messages,...result.messages]}
+    if(input.taskIds)state.tasks=state.tasks.map(t=>input.taskIds.includes(t.id)?{...t,status:'Active'}:t)
     save()
     db.exec('COMMIT')
-   }catch(err){db.exec('ROLLBACK');throw err}
+   }catch(err){state=previous;db.exec('ROLLBACK');throw err}
   }
   save()
  }
