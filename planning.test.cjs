@@ -55,3 +55,39 @@ test('task survives restart, failed tests produce a reviewed fix',async()=>{
   }finally{await app.close()}
  }
 })
+test('offline repair stops after three reviewed edits and a final failure',{skip:process.env.ABHIFORGE_DOCKER!=='1'},async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const file=path.join(root,'value.cjs')
+ fs.writeFileSync(file,'module.exports = 0\n')
+ function expectValue(n){
+  fs.writeFileSync(path.join(root,'value.test.cjs'),"require('node:assert').equal(require('./value.cjs'),"+n+",'value.cjs must export the number "+n+"')")
+ }
+ expectValue(1)
+ const app=await require('./launch-test.cjs').launch(root)
+ try{
+  await app.evaluate(({dialog},root)=>{
+   dialog.showOpenDialog=async()=>({filePaths:[root]})
+   dialog.showMessageBox=async()=>({response:1})
+  },root)
+  const page=await app.firstWindow()
+  page.setDefaultTimeout(60000)
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Open project')
+  await page.getByLabel('Project permission').selectOption('Restricted autonomous')
+  await page.getByLabel('Isolate tests').click()
+  await page.getByText('Docker tests',{exact:true}).waitFor()
+  await click('value.cjs')
+  await click('Test and propose fix')
+  for(let i=1;i<=3;i++){
+   const apply=page.getByRole('button',{name:'Apply changes',exact:true})
+   await page.getByRole('status').filter({hasText:'Review required'}).waitFor()
+   assert.equal(fs.readFileSync(file,'utf8').replace(/[;\s]/g,''),'module.exports='+(i-1))
+   expectValue(i+1)
+   await apply.click()
+   await page.getByRole('status').filter({hasText:'Working'}).waitFor()
+  }
+  await page.getByRole('status').filter({hasText:'Tests failed'}).waitFor()
+  assert.equal(fs.readFileSync(file,'utf8').replace(/[;\s]/g,''),'module.exports=3')
+  assert.equal(await page.getByRole('button',{name:'Apply changes',exact:true}).count(),0)
+ }finally{await app.close()}
+})

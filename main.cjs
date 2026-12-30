@@ -82,7 +82,7 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
- return {...state,isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...new Set([...commands.keys(),...(isolationEnabled()?require('./isolation.cjs').runtimes.keys():[])])],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...(isolationEnabled()?require('./isolation.cjs').runtimes:commands).keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model},repairing=false){
  const instruction=prompt
@@ -150,6 +150,11 @@ app.whenReady().then(()=>{
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
+ if(isolationEnabled()&&(['git','stage','commit','review','propose'].includes(action)||
+    (action==='terminal'&&!require('./isolation.cjs').runtimes.has(value)))){
+  outcome='Blocked'
+  throw Error('Host command blocked by Docker isolation. Only approved offline runners are available.')
+ }
  if(['diagnostics','backup','recover'].includes(action)){
   if(action==='backup'&&await approve('Back up local project history?',state.root+'\nEncrypt notes, sessions, proposals and checkpoints for this Windows user. Source files are not backed up.'))backups.backup(state.root)
   if(action==='recover'&&await approve('Restore project history?',state.root+'\nA safety backup will be made. Current project history will be replaced and permission reset to Read only. Files on disk will remain unchanged.')){
@@ -161,7 +166,7 @@ app.whenReady().then(()=>{
  if(action==='isolation'){
   directory(state.root,'')
   if(value==='on')db.prepare('INSERT OR IGNORE INTO isolated_projects VALUES(?)').run(state.root)
-  else if(value==='off'&&await approve('Allow tests on the Windows host?',state.root+'\nFuture approved tests may execute arbitrary code as your Windows user.'))db.prepare('DELETE FROM isolated_projects WHERE root=?').run(state.root)
+  else if(value==='off'&&await approve('Allow commands on the Windows host?',state.root+'\nThis enables host Git, OpenCode and approved commands. They may execute arbitrary code as your Windows user.'))db.prepare('DELETE FROM isolated_projects WHERE root=?').run(state.root)
  }
  if(action==='plan'){
   directory(state.root,'')

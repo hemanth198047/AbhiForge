@@ -86,12 +86,12 @@ function App(){
  <button disabled={!!busy} onClick={()=>run(s.gateway?.enabled?'disconnect':'connect')}>{s.gateway?.enabled?'Disconnect':'Connect FreeLLMAPI'}</button></div>
  <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
- <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
+ <button disabled={!s.file||!!busy||!!s.after||s.isolated||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  {level===3&&panel==='Chat'&&<button disabled={!!busy||!s.file||!!s.after} onClick={()=>run('repair')}>Test and propose fix</button>}
- {s.root&&level>=2&&<label><input type="checkbox" aria-label="Isolate tests" disabled={!!busy||dirty} checked={!!s.isolated} onChange={e=>run('isolation',e.target.checked?'on':'off')}/>{s.isolated?'Docker tests':'Host tests'}</label>}
+ {s.root&&level>=2&&<label><input type="checkbox" aria-label="Isolate tests" title="Docker mode blocks host terminal commands, Git and OpenCode. Other application features run locally." disabled={!!busy||dirty} checked={!!s.isolated} onChange={e=>run('isolation',e.target.checked?'on':'off')}/>{s.isolated?'Docker tests':'Host tests'}</label>}
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&(level<2||s.isolated))||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
@@ -239,7 +239,7 @@ function App(){
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
- {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
+ {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.isolated||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
  {busy==='apply'||busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
  </section></main>
 }

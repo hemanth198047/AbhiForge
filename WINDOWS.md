@@ -52,7 +52,7 @@ Direct edits support @lines 10-15 followed by a task. The selected excerpt must 
 
 Team saves tasks with file lists, role and status. Load a task to edit the assignment before running it. The optional Llama reviewer requires the pinned local model. Under Models set a daily direct generation attempt limit (UTC midnight reset). Failed attempts and retries count. OpenCode is separate. Cloud generation stays disabled.
 
-Host tests run with account permissions by default. At Approved commands or higher, turn on Isolate tests in the workspace header to use Docker Desktop Linux containers for Node tests, Python unittest discovery and the test-and-propose action. This setting persists per project independently of history recovery. Other commands, Git and OpenCode still run on Windows. Approve only trusted projects.
+Host tests run with account permissions by default. At Approved commands or higher, turn on Isolate tests in the workspace header to use Docker Desktop Linux containers for Node tests, Python unittest discovery and the test-and-propose action. This setting persists per project independently of history recovery. Docker mode blocks host-only terminal commands, Git and OpenCode. Other app features such as browser journeys and MCP still run locally. Approve only trusted projects.
 
 Before enabling this option, install and start Docker Desktop and obtain the exact local images listed below. Runtime pulls are disabled. If unavailable, tests fail without switching to host mode.
 
