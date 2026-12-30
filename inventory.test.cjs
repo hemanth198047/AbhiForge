@@ -1,8 +1,17 @@
 const {test}=require('node:test')
 const fs=require('node:fs'),path=require('node:path')
+const assert=require('node:assert/strict')
+test('analysis server pairs across batches and rejects unknown tools',async()=>{
+ const {inspectProject}=require('./project-tools.cjs')
+ const files=['app/a.js',...Array(498).fill(0).map((_,i)=>'docs/'+i+'.md'),'app/b.js','app/a.test.js']
+ assert.equal(await inspectProject(files,'test_candidates'),'app/b.js')
+ assert.match(await inspectProject(files,'folder_summary'),/app · 3 files · 1 tests/)
+ await assert.rejects(inspectProject(files,'other'),/Unknown/)
+})
 test('desktop starts approved local stdio MCP inventory',async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))
  fs.writeFileSync(path.join(root,'sum.test.js'),'// private source')
+ fs.writeFileSync(path.join(root,'missing.js'),'// private source')
  const app=await require('./launch-test.cjs').launch(root)
  try{
   await app.evaluate(({dialog},root)=>{
@@ -18,5 +27,9 @@ test('desktop starts approved local stdio MCP inventory',async()=>{
   await page.getByText('Local MCP tools',{exact:true}).click()
   await click('List test files')
   await page.locator('details pre').filter({hasText:/^sum\.test\.js$/}).waitFor()
+  await click('Find unpaired sources')
+  await page.locator('details pre').filter({hasText:/^missing\.js$/}).waitFor()
+  await click('Summarize folders')
+  await page.locator('details pre').filter({hasText:/2 files · 1 tests/}).waitFor()
  }finally{await app.close()}
 })

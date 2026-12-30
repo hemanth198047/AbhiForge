@@ -14,7 +14,7 @@ Open System after selecting a project to check SQLite integrity, available syste
 
 ## Search, skills and local tools
 
-Under Memory, type a question and select Search by meaning. Local Qwen ranks up to 40 paths and symbol summaries in a 3 KB candidate window. Text matching still works offline. Reindex after changing files. Local MCP tools report folder counts and identify JS/TS sources without adjacent .test or .spec files. The built-in server receives indexed paths in memory only after approval. It cannot measure actual test coverage.
+Under Memory, type a question and select Search by meaning. Local Qwen ranks up to 40 paths and symbol summaries in a 3 KB candidate window. Text matching still works offline. Reindex after changing files. Local MCP tools report folder counts and identify JS/TS sources without adjacent .test or .spec files. After approval, a separate bundled process receives up to 100,000 indexed paths over standard input under your Windows account. It cannot measure actual test coverage.
 
 To import a project skill, add a file such as guides/billing/SKILL.md. Use the following plain text format with the two fields in order, a lowercase hyphenated name of at most 64 characters, a single-line description of at most 240 characters and guidance of at most 1200 characters.
 

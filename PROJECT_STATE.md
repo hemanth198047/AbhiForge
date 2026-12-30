@@ -24,3 +24,4 @@ OpenCode | Local requests share the project ledger. Exhausted budgets block star
 Worker reliability | Acknowledged worker replies and two-slot queues for two to eight tasks. Repeat with node scripts/worker-stress.mjs after building.
 Select qualified nested declarations and explicit overload groups | Nested Python and TypeScript selections require qualified names. Adjacent overload groups require explicit selection.
 Exercise discovery and explorer paging on a mixed dependency corpus | Set ABHIFORGE_CORPUS=1 and ABHIFORGE_SCALE=1 for the local memory suite.
+Run approved folder and test analysis over local MCP stdio | Bundled analysis server accepts batches of 500 indexed paths, up to 100000 per request.
