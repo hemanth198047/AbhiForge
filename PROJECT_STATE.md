@@ -30,3 +30,4 @@ Resolve local dependency declarations and composite TypeScript outputs | Quality
 Run flat Gradle modules, Maven validation and shell tests offline | Supports literal Gradle children, root-only Maven validate and sh Test.sh in Docker. See scripts/README.md for limits.
 Block host command fallback in Docker mode | Docker mode rejects host-only terminal, Git and OpenCode requests. These features still require trusted host mode.
 Inventory runtime and renderer notices including Playwright third-party text | Reviewed archive and documented unresolved distribution evidence in NOTICE_REVIEW.md.
+Exercise large profile recovery after interrupted SQLite writes | Added upgrade, restart and rollback coverage for 2500 checkpoints and an interrupted transaction on disposable profiles.

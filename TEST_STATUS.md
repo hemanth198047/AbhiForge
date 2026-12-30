@@ -54,3 +54,4 @@ Resolve local dependency declarations and composite TypeScript outputs | All eig
 Run flat Gradle modules, Maven validation and shell tests offline | All 14 offline and isolation checks passed, including missing modules, broken child dependency, valid and invalid POM and shell exit status.
 Block host command fallback in Docker mode | Four repair checks passed. Highest-permission desktop fixture refused seven host actions before and after restart and retained isolation on downgrade refusal.
 Inventory runtime and renderer notices including Playwright third-party text | 174 runtime manifests, 12 renderer dependencies and byte-matched output. Four runtime notice exceptions remain.
+Exercise large profile recovery after interrupted SQLite writes | Unpacked 0.5.0 to phase51 0.7.0 upgrade and 0.5.0 rollback passed integrity checks. Installer interruption still needs a Windows guest.
