@@ -53,3 +53,4 @@ Add approved module browser journeys to desktop Quality | Build passed. Four bro
 Resolve local dependency declarations and composite TypeScript outputs | All eight project and type tests passed including Zod, stale declarations, missing dependencies, sensitive input and desktop cancellation.
 Run flat Gradle modules, Maven validation and shell tests offline | All 14 offline and isolation checks passed, including missing modules, broken child dependency, valid and invalid POM and shell exit status.
 Block host command fallback in Docker mode | Four repair checks passed. Highest-permission desktop fixture refused seven host actions before and after restart and retained isolation on downgrade refusal.
+Inventory runtime and renderer notices including Playwright third-party text | 174 runtime manifests, 12 renderer dependencies and byte-matched output. Four runtime notice exceptions remain.
