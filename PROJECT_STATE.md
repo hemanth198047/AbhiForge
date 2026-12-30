@@ -49,3 +49,4 @@ Inventory runtime and renderer notices including Playwright third-party text | R
 Exercise large profile recovery after interrupted SQLite writes | Added upgrade, restart and rollback coverage for 2500 checkpoints and an interrupted transaction on disposable profiles.
 Read checkpoint revisions without launching host Git in Docker mode | Read bounded loose and packed branch refs or detached HEAD directly. Unsupported Git layouts block checkpoint use in Docker mode.
 Phase 52 | Current unsigned setup and inventories under release/phase52. Local tests only. No host installation, public release, code signing or cloud inference. See TEST_STATUS.md for migration reruns.
+Prepare normal and interrupted upgrade fixtures for disposable Sandbox guests | Generated phase52 Sandbox fixtures. Host Sandbox executable absent and Hyper-V access denied.
