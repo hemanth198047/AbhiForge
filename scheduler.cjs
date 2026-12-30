@@ -3,14 +3,14 @@ const {risky}=require('./memory.cjs')
 const {selection}=require('./ranges.cjs')
 
 async function schedule({root,input,tasks=[],pending,read,propose,signal,progress}){
- const paired=Object.hasOwn(input,'taskIds')
+ const queued=Object.hasOwn(input,'taskIds')
  let jobs=[input]
- if(paired){
+ if(queued){
   const ids=input.taskIds
-  if(!Array.isArray(ids)||ids.length!==2||new Set(ids).size!==2)throw Error('Select two different tasks')
+  if(!Array.isArray(ids)||ids.length<2||ids.length>8||new Set(ids).size!==ids.length)throw Error('Select two to eight different tasks')
   jobs=ids.map(id=>{
    const task=tasks.find(t=>t.id===id)
-   if(!task||task.status==='Done')throw Error('Select two unfinished tasks')
+   if(!task||task.status==='Done')throw Error('Select unfinished tasks')
    return {...task,parallel:false,secondReview:input.secondReview===true}
   })
  }
@@ -27,29 +27,50 @@ async function schedule({root,input,tasks=[],pending,read,propose,signal,progres
    seen.add(key)
    const source=read(root,file)
    if(risky(source))throw Error('Credential warning. No files sent.')
-   if(paired)selection(source,range?range+' edit':' '+job.task,file)
+   if(queued)selection(source,range?range+' edit':' '+job.task,file)
    sources.set(file,source)
   }
  }
  const stop=new AbortController()
  const shared=AbortSignal.any([signal,stop.signal])
- const settled=await Promise.allSettled(jobs.map(async(job,i)=>{
-  try{
-   shared.throwIfAborted()
-   const report=await propose(root,job,(_,file)=>sources.get(file),shared,
-    text=>progress(paired?'Task '+(i+1)+' of 2 - '+text:text))
-   if(!report.changes.length)throw Error('No changes proposed')
-   return report
-  }catch(error){
-   if(!stop.signal.aborted)stop.abort(error)
-   throw error
+ const reports=[]
+ let next=0
+ async function worker(){
+  while(next<jobs.length){
+   const i=next++,job=jobs[i]
+   try{
+    shared.throwIfAborted()
+    const run=()=>propose(root,job,(_,file)=>sources.get(file),shared,
+     text=>progress(queued?'Task '+(i+1)+' of '+jobs.length+' - '+text:text))
+    let report
+    try{report=await run()}
+    catch(error){
+     if(!queued||input.retryTransient!==true||error.retryable!==true)throw error
+     shared.throwIfAborted()
+     progress('Waiting to retry local generation for task '+(i+1))
+     await require('node:timers/promises').setTimeout(750,undefined,{signal:shared})
+     shared.throwIfAborted()
+     report=await run()
+     if(!report.changes.length)throw Error('No changes proposed after retry')
+    }
+    if(queued&&input.retryUnchanged===true&&!report.changes.length){
+     shared.throwIfAborted()
+     progress('Retrying unchanged task '+(i+1))
+     report=await run()
+    }
+    if(!report.changes.length)throw Error('No changes proposed')
+    reports[i]=report
+   }catch(error){
+    if(!stop.signal.aborted)stop.abort(error)
+    throw error
+   }
   }
- }))
+ }
+ await Promise.allSettled(Array.from({length:Math.min(2,jobs.length)},worker))
  shared.throwIfAborted()
  for(const [file,before] of sources)if(read(root,file)!==before)throw Error('Source changed. Retry from the new version.')
- const reports=settled.map(result=>result.value)
  const messages=reports.flatMap((report,i)=>[
-  {role:'Principal architect',text:(paired?jobs[i].task+'\n':'')+report.plan},
+  {role:'Principal architect',text:(queued?jobs[i].task+'\n':'')+report.plan},
   {role:jobs[i].role,text:report.targets.join(', ')},
   {role:'Code reviewer',text:report.review}
  ])

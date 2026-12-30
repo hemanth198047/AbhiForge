@@ -78,7 +78,7 @@ function ledger(db){
     finish.run(Date.now()-start,response.input??null,response.output??null,'ok',id)
     return {...response,model}
    }
-   throw Error('No local route available. Check Ollama and refresh connections.')
+   throw Object.assign(Error('No local route available. Check Ollama and refresh connections.'),{retryable:true})
   }
  }
 }
@@ -101,7 +101,7 @@ async function stream(model,prompt,signal,onText,system){
    if(item.done)done=item
   }
  }
- if(!done||!text.trim())throw Error('Incomplete generation')
+ if(!done||!text.trim())throw Object.assign(Error('Incomplete generation'),{retryable:true})
  return {text,input:done.prompt_eval_count,output:done.eval_count}
 }
 module.exports={eligible,installed,diagnostics,load,routes,ledger,stream}

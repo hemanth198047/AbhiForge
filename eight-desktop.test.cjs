@@ -25,7 +25,13 @@ test('eight automatic Team edits survive restart, apply individually and restore
     await page.getByLabel(/Request two file edits/).check()
     await click('Plan and propose')
    }
-   await page.getByText('Pending edits (8)',{exact:true}).waitFor({timeout:180000})
+   const pending=page.getByText('Pending edits (8)',{exact:true})
+   const warning=page.locator('.notice').filter({hasText:/Error|failed|No changes proposed/i})
+   await pending.or(warning).first().waitFor({timeout:180000})
+   if(!await pending.isVisible()){
+    const reason=(await warning.innerText()).match(/Local Team worker stopped unexpectedly|Local Team generation failed|No local route available|Proposal rejected|No changes proposed|Local Team worker timed out/)
+    throw Error(reason?.[0]||'Eight-file batch stopped before staging')
+   }
    for(const file of files)assert.ok(read(file)===source(file))
    if(!restart)continue
    for(const [i,file] of files.entries()){
