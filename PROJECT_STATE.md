@@ -23,3 +23,4 @@ Phase 32 | Added paired task execution and atomic proposal staging. Latest unsig
 OpenCode | Local requests share the project ledger. Exhausted budgets block startup and the relay enforces per-request reservations.
 Worker reliability | Acknowledged worker replies and two-slot queues for two to eight tasks. Repeat with node scripts/worker-stress.mjs after building.
 Select qualified nested declarations and explicit overload groups | Nested Python and TypeScript selections require qualified names. Adjacent overload groups require explicit selection.
+Exercise discovery and explorer paging on a mixed dependency corpus | Set ABHIFORGE_CORPUS=1 and ABHIFORGE_SCALE=1 for the local memory suite.

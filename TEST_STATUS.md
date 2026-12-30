@@ -47,3 +47,4 @@ Phase 32 | Build and six focused tests passed. Ten tests passed with Phase 32 po
 OpenCode | Four budget tests passed with live local Qwen, concurrent relay requests and a disposable desktop restart. The initial run stalled on exhausted budget before startup preflight was added.
 Worker reliability | Three consecutive concurrent desktop cycles passed with retries off. Six eight-target workflows and 72 delayed replies passed. Three worker and nine scheduler checks passed. Wrapper syntax checked.
 Select qualified nested declarations and explicit overload groups | 12 range tests passed including three selections in disposable Zod and node-gyp copies.
+Exercise discovery and explorer paging on a mixed dependency corpus | Six tests passed. 1727 files, 5045 ms initial scan and 123 ms cached. Verified live ranking, MCP discovery beyond 500 paths and desktop forward/back paging.

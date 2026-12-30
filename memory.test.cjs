@@ -91,3 +91,60 @@ test('repeat scans reuse unchanged source metadata but verify context and rescan
  assert.equal(index.rows(root).length,0)
  db.close()
 })
+test('mixed dependency snapshot supports incremental search and removals',{skip:process.env.ABHIFORGE_CORPUS!=='1'},async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const db=new DatabaseSync(':memory:')
+ try{
+  for(const name of ['eslint','zod','@babel/parser','@modelcontextprotocol/sdk','playwright-core','typescript','electron-builder']){
+   const base=path.resolve('node_modules',name)
+   for(const file of fs.readdirSync(base,{recursive:true})){
+    if(!/\.(js|ts|md|cjs|mjs)$/.test(file)||file.split(path.sep).includes('node_modules'))continue
+    const src=path.join(base,file),dst=path.join(root,name.replace(/[^a-z]/g,''),file.replace(/^dist[\\/]/,'sources/'))
+    const stat=fs.lstatSync(src)
+    if(!stat.isFile()||stat.size>262144)continue
+    fs.mkdirSync(path.dirname(dst),{recursive:true})
+    fs.copyFileSync(src,dst)
+   }
+  }
+  const read=(r,f)=>fs.readFileSync(path.join(r,f),'utf8')
+  const index=memory(db,read,path.join,(r,f)=>fs.statSync(path.join(r,f),{bigint:true}).mtimeNs.toString())
+  fs.writeFileSync(path.join(root,'zz_final.test.js'),'// fixture')
+  const initial=await index.scan(root)
+  assert.ok(initial.total>1500&&!initial.limited)
+  assert.ok(index.search(root,'eslint').length)
+  assert.ok(index.search(root,'zod').length)
+  const cached=await index.scan(root)
+  assert.equal(cached.reusedFiles,initial.total)
+  if(process.env.ABHIFORGE_SCALE==='1'){
+   const paths=[...index.paths(root)].filter(f=>!f.includes('.test.')&&!f.includes('.spec.')||f==='zz_final.test.js')
+   assert.ok(paths.indexOf('zz_final.test.js')>500)
+   const report=await require('./project-tools.cjs').inspectProject(paths,'test_inventory')
+   assert.ok(report.split('\n').includes('zz_final.test.js'))
+   const worker=require('./team.cjs').team(require('./inference.cjs').ledger(db))
+   const result=await worker.related(root,index.iterate(root),'eslint rule no debugger statement',new AbortController().signal)
+   assert.ok(result.matches.includes('eslint/lib/rules/no-debugger.js'))
+   const app=await require('./launch-test.cjs').launch(root)
+   try{
+    await app.evaluate(({dialog},root)=>{dialog.showOpenDialog=async()=>({filePaths:[root]})},root)
+    const page=await app.firstWindow()
+    const click=name=>page.getByRole('button',{name,exact:true}).click({timeout:20000})
+    for(const name of ['Open project','eslint/','lib/','rules/'])await click(name)
+    const names=()=>page.locator('nav button').allTextContents()
+    const previous=page.getByRole('button',{name:'Previous files',exact:true})
+    await previous.waitFor()
+    const first=await names()
+    await click('Next files')
+    await page.locator('nav button:enabled').filter({hasText:'Previous files'}).waitFor()
+    const second=await names()
+    assert.ok(second.filter(n=>n.endsWith('.js')&&!first.includes(n)).length>=90)
+    await click('Previous files')
+    await page.locator('nav button:disabled').filter({hasText:'Previous files'}).waitFor()
+    assert.deepEqual(await names(),first)
+   }finally{await app.close()}
+  }
+  const victim=index.search(root,'eslint')[0].file
+  fs.unlinkSync(path.join(root,victim))
+  assert.equal((await index.scan(root)).removed,1)
+  console.log({files:initial.total,firstMs:initial.ms,cachedMs:cached.ms})
+ }finally{db.close()}
+})
