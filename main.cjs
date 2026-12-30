@@ -146,7 +146,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let attempt=1,diagnostics,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
+ let attempt=1,diagnostics,journey,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -193,6 +193,20 @@ app.whenReady().then(()=>{
   }
   save()
  }
+ if(action==='journey'){
+  const runner=require('./journey.cjs')
+  let plan
+  try{
+   if(typeof value!=='string'||value.length>32768)throw Error()
+   plan=runner.prepare(state.root,JSON.parse(value))
+  }catch{throw Error('Check journey JSON, project paths, step limits and sensitive values.')}
+  if(await approve('Run browser journey?',Array.from(plan.routes.keys()).join('\n')+'\nRun '+plan.steps.length+' steps at two widths in local Edge. Only approve trusted project scripts and use dummy form values.')){
+   controller=new AbortController()
+   try{journey=await runner.execute(plan,controller.signal)}
+   catch{throw Error(controller.signal.aborted?'Cancelled':'Check the local Edge installation and journey.')}
+   outcome=journey.every(r=>r.passed)?'Journey passed':'Journey failed'
+  }
+ }
  if(['quality','preview','interactive'].includes(action)){
   directory(state.root,'')
   const checker=require('./quality.cjs')
@@ -200,8 +214,9 @@ app.whenReady().then(()=>{
    if(!state.file?.endsWith('.html'))throw Error('Select an HTML file')
    const html=read(state.root,state.file)
    const interactive=action==='interactive'
-   if(!interactive||await approve('Run inline scripts and click a button?',state.file+'\nOnly use trusted HTML. Two temporary sandboxed browser views will run inline JavaScript and exercise controls. No Node integration. External assets are blocked.')){
-    views=await checker.preview(html,interactive)
+   const assets=interactive?checker.assetList(value||''):[]
+   if(!interactive||await approve('Run scripts and click a button?',[state.file,...assets].join('\n')+'\nOnly use trusted HTML. Two temporary sandboxed browser views will run inline JavaScript and exercise controls. No Node integration. External assets are blocked.')){
+    views=await checker.preview(checker.attach(html,assets,file=>read(state.root,file)),interactive)
    }
   }
   controller??=new AbortController()
@@ -394,7 +409,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,memoryView,quality,views,diagnostics}
+ return {...await view(),terminal,git,inventory,memoryView,journey,quality,views,diagnostics}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

@@ -133,4 +133,20 @@ async function preview(html,interactive=false){
   return views
  }finally{clearTimeout(timeout);if(!win.isDestroyed())win.destroy()}
 }
-module.exports={inspect,preview}
+function assetList(value){
+ const assets=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+ if(assets.length>8||assets.some(file=>file.length>300||file.includes('..')||!/^([\w-][\w .-]*\/)*[\w-][\w.-]*\.(css|js)$/.test(file)))throw Error('Choose up to eight project CSS or JS paths')
+ return assets
+}
+function attach(html,assets,read){
+ let styles='',scripts='',size=Buffer.byteLength(html)
+ for(const file of assets){
+  const source=read(file)
+  size+=Buffer.byteLength(source)
+  if(size>1024*1024||risky(source)||/<\/(script|style)/i.test(source))throw Error('Unsafe or oversized preview asset')
+  if(file.endsWith('.css'))styles+='<style>'+source+'</style>'
+  else scripts+='<script>'+source+'\n</script>'
+ }
+ return styles+html+scripts
+}
+module.exports={inspect,preview,assetList,attach}

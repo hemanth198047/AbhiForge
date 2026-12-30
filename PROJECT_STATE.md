@@ -25,3 +25,4 @@ Worker reliability | Acknowledged worker replies and two-slot queues for two to 
 Select qualified nested declarations and explicit overload groups | Nested Python and TypeScript selections require qualified names. Adjacent overload groups require explicit selection.
 Exercise discovery and explorer paging on a mixed dependency corpus | Set ABHIFORGE_CORPUS=1 and ABHIFORGE_SCALE=1 for the local memory suite.
 Run approved folder and test analysis over local MCP stdio | Bundled analysis server accepts batches of 500 indexed paths, up to 100000 per request.
+Add approved module browser journeys to desktop Quality | Run explicit trusted HTML module journeys in local Edge at 1100 and 390 px. Up to 32 files and 30 actions.

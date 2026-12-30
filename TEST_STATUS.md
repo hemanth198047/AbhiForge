@@ -49,3 +49,4 @@ Worker reliability | Three consecutive concurrent desktop cycles passed with ret
 Select qualified nested declarations and explicit overload groups | 12 range tests passed including three selections in disposable Zod and node-gyp copies.
 Exercise discovery and explorer paging on a mixed dependency corpus | Six tests passed. 1727 files, 5045 ms initial scan and 123 ms cached. Verified live ranking, MCP discovery beyond 500 paths and desktop forward/back paging.
 Run approved folder and test analysis over local MCP stdio | Eight tests passed including desktop approvals, cross-batch pairing, unknown tool refusal and large inventory.
+Add approved module browser journeys to desktop Quality | Build passed. Four browser CLI and three preview tests passed. Desktop 12-step journey passed after correcting the UI separator.

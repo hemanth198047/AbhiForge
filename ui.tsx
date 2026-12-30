@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {journey?:{width:number,passed:boolean,steps?:number,failedStep?:number,blocked:number,errors:number,overflow?:boolean}[],isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function reviewDiff(before:string,after:string){
  if(before.length+after.length<500000){
@@ -41,6 +41,8 @@ function App(){
  },[query,s.memoryView,s.root])
  const [retryTransient,setRetryTransient]=useState(false)
  const [retryUnchanged,setRetryUnchanged]=useState(false)
+ const [journeySpec,setJourneySpec]=useState('')
+ const [assets,setAssets]=useState('')
  const [queued,queue]=useState<string[]>([])
  const selected=queued.filter(id=>s.tasks?.some(t=>t.id===id&&t.status!=='Done'&&t.files.length))
  const [parallel,setParallel]=useState(false)
@@ -55,7 +57,7 @@ function App(){
  try{const next=await forge.run(a,v);set(next)
  if(['plan','open','team'].includes(a))queue([])
  if(a==='index'||a==='notes')note(next.notes||'')
- if(a==='open'){search('');target('');assign('')}
+ if(a==='open'){setJourneySpec('');search('');target('');assign('')}
  if(['repair','team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
  if(a==='propose')edit('')
  if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
@@ -135,8 +137,15 @@ function App(){
  {s.quality.issues.map((item,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',item.file)}>{item.file}</button><div>{item.line}</div><div>{item.rule}</div></div>)}</>}
  <h2>Static HTML preview</h2><p>Select an HTML file to inspect desktop and narrow layouts. Scripts and external assets are blocked.</p>
  <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('preview')}>Check layout</button>
- <p>For trusted single-file apps, test inline scripts and the first visible non-submit button at two widths. External assets stay blocked.</p>
- <button disabled={level<2||!!busy||!s.file?.endsWith('.html')} onClick={()=>run('interactive')}>Test inline interaction</button>
+ <p>For trusted apps, test inline scripts and the first visible non-submit button at two widths. Add up to eight local assets below. Network requests stay blocked.</p>
+ <label>Optional project assets<textarea value={assets} onChange={e=>setAssets(e.target.value)} placeholder="One project-relative path per line. CSS before HTML, classic JS after HTML."/></label>
+ <button disabled={level<2||!!busy||!s.file?.endsWith('.html')} onClick={()=>run('interactive',assets)}>Test inline interaction</button>
+ <details><summary>Browser journey</summary>
+ <p>List up to 32 project files, starting with HTML. Use CSS selectors for up to 30 click, fill, visible, checked or text steps. Include an assertion. Use dummy values only.</p>
+ <label>Journey JSON<textarea rows={6} value={journeySpec} onChange={e=>setJourneySpec(e.target.value)} placeholder='{"files":["index.html","app.js"],"steps":[{"action":"visible","selector":"main"}]}'/></label>
+ <button disabled={level<2||!!busy||!journeySpec.trim()} onClick={()=>run('journey',journeySpec)}>Run journey</button>
+ {s.journey?.map(r=><p key={r.width}>{r.width} px · {r.passed?'Passed '+r.steps+' steps':r.failedStep!==undefined?'Failed at step '+r.failedStep:'Failed'} · {r.blocked} blocked · {r.errors} errors{r.overflow?' · Horizontal overflow':''}</p>)}
+ </details>
  {s.views&&<button disabled={!!busy||!!s.after} onClick={()=>{
   edit(('Improve this HTML. Preserve visible text. Use semantic landmarks, meaningful headings, accessible contrast, flexible widths and a viewport meta tag. Remove horizontal overflow. Include all CSS inline. No scripts. Browser findings: '+s.views!.map(v=>v.width+'px '+(v.overflow?'overflow ':'')+v.violations.map(a=>a.help).join(', ')).join(' / ')).slice(0,1000))
   pick('Chat')

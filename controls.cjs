@@ -1,7 +1,7 @@
 const path=require('node:path')
 const {execFile}=require('node:child_process')
 const levels=['Read only','Workspace edit','Approved commands','Restricted autonomous']
-const actions=['diagnostics','backup','recover','benchmark','team','quality','preview','interactive','related','skill','mcp','plan','repair','index','notes','resources','isolation','budget','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const actions=['diagnostics','backup','recover','benchmark','team','quality','preview','journey','interactive','related','skill','mcp','plan','repair','index','notes','resources','isolation','budget','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
 const commands=new Map([
  ['node --version',[process.execPath,['--version']]],
  ['node --test',[process.execPath,['--test']]],
@@ -25,7 +25,7 @@ function allowed(permission,action){
  const level=levels.indexOf(permission)
  if(!actions.includes(action))return false
  if(['apply','restore','manual'].includes(action))return level>=1
- if(['interactive','isolation','load','unload','git','stage','commit','terminal','test'].includes(action))return level>=2
+ if(['journey','interactive','isolation','load','unload','git','stage','commit','terminal','test'].includes(action))return level>=2
  if(action==='propose'||action==='team'||action==='repair')return level===3
  return true
 }
