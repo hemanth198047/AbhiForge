@@ -20,6 +20,22 @@ Phase 29 | Added automatic Python selection in Chat and Team including decorated
 Phase 30 | JS/TS qualified method selection. Latest unsigned portable app in release/phase30/win-unpacked. Existing installer unchanged.
 Phase 31 | Separate short-lived local inference workers for Team operations. Parent retains ledger and proposal controls.
 Phase 32 | Added paired task execution and atomic proposal staging. Latest unsigned Windows build in release/phase32/win-unpacked. Existing 0.5.0 installer unchanged.
+Phase 33 | Team supports queues of 2–8 disjoint saved tasks, two active at once, optional single retry on unchanged output and atomic staging.
+Phase 34 | Root tsconfig.json snapshot filtering, local aliases and selected strictness options in Quality. No project plugins or referenced projects.
+Phase 35 | Quality accepts explicitly listed local CSS and classic JS assets for approved two-width smoke tests.
+Phase 36 | Added nested JS/TS selection and repeated repair failure regression. Phase 36 archive was invalid. Its executable was disabled.
+Phase 37 | Docker-only node --test Test.ts added. Portable Windows build in release/phase37/win-unpacked. Unsigned, local inference only.
+Phase 38 | Superseded setup still used the prior version. Disabled that installer and added manifest, lockfile and guide version preflight.
+Phase 39 | 0.6.0 Windows x64 unsigned setup and portable app under release/phase39. Runtime inventory and Sandbox downgrade fixture prepared. Local-only inference. No host installation, signed release or publication.
+Phase 40 | Added a disposable profile migration regression for the 0.5.0 and 0.6.0 unpacked applications. Verified the older version can reopen a pre-upgrade copy without touching the upgraded profile. No installation performed.
+Phase 41 | Added offline Java source execution and multi-file javac with assertions using the pinned Alpine JDK. Host command remains available without isolation when JAVA_HOME is configured.
+Phase 42 | Added opt-in transient-failure retry with one combined retry per queued task. Explicit TypeScript overload selection and nested Python definitions supported.
+Phase 43 | Latest local build is release/phase43/AbhiForge-0.6.1-x64-Setup.exe. Unpacked app, SHA256 file, release metadata, dependency inventories and notices are alongside. Unsigned and not installed or published.
+Phase 44 | Added scripts/check-project.mjs for read-only offline project checks beyond the Quality snapshot. Local solution references, inherited tsconfig settings, declarations and paths supported. See scripts/README.md. CLI only. Installer contents remain 0.6.1.
+Phase 45 | Team replies now use an explicit parent acknowledgment before exit. The worker timeout and cancellation path still terminate a stalled request.
+Phase 46 | Quality now includes a separate read-only TypeScript project checker with cancel and timeout. Version 0.6.2 targets release/phase46. Only local inference. No signing, push or host installation.
+Phase 47 | Added offline Gradle check and preview CLI for filtered single-project Java sources. Uses locally pinned Gradle 8.14.3 JDK 21 and Docker Desktop. See scripts/README.md. Desktop remains 0.6.2.
+0.7.0 development | Verified existing Terminal Gradle integration, standalone browser module journeys and mocked OpenCode accounting. Added competing settings rejection and a Gradle project model guard against incomplete multi-project checks. The phase50 archive predates this guard. No current installer verified.
 OpenCode | Local requests share the project ledger. Exhausted budgets block startup and the relay enforces per-request reservations.
 Worker reliability | Acknowledged worker replies and two-slot queues for two to eight tasks. Repeat with node scripts/worker-stress.mjs after building.
 Select qualified nested declarations and explicit overload groups | Nested Python and TypeScript selections require qualified names. Adjacent overload groups require explicit selection.
@@ -32,3 +48,4 @@ Block host command fallback in Docker mode | Docker mode rejects host-only termi
 Inventory runtime and renderer notices including Playwright third-party text | Reviewed archive and documented unresolved distribution evidence in NOTICE_REVIEW.md.
 Exercise large profile recovery after interrupted SQLite writes | Added upgrade, restart and rollback coverage for 2500 checkpoints and an interrupted transaction on disposable profiles.
 Read checkpoint revisions without launching host Git in Docker mode | Read bounded loose and packed branch refs or detached HEAD directly. Unsupported Git layouts block checkpoint use in Docker mode.
+Phase 52 | Current unsigned setup and inventories under release/phase52. Local tests only. No host installation, public release, code signing or cloud inference. See TEST_STATUS.md for migration reruns.

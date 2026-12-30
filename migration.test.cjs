@@ -29,14 +29,16 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
  fs.writeFileSync(file,before)
  async function session(folder,version,data,step){
   const executablePath=path.resolve(folder,'win-unpacked','AbhiForge.exe')
-  const app=await _electron.launch({executablePath,args:['--user-data-dir='+data]})
+  console.log('Migration fixture',step,version)
+  const app=await _electron.launch({executablePath,timeout:120000,args:['--disable-gpu','--user-data-dir='+data]})
+  const watchdog=setTimeout(()=>app.process().kill(),120000)
   try{
    assert.equal(await app.evaluate(({app})=>app.getVersion()),version)
    await app.evaluate(({dialog},project)=>{
     dialog.showOpenDialog=async()=>({filePaths:[project]})
     dialog.showMessageBox=async(_,opts)=>({response:opts.message==='Allow Workspace edit?'?1:0})
    },project)
-   const page=await app.firstWindow()
+   const page=await app.firstWindow({timeout:60000})
    page.setDefaultTimeout(30000)
    const click=name=>page.getByRole('button',{name,exact:true}).click()
    if(step==='seed'){
@@ -62,7 +64,9 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
     }
    }
    assert.equal(fs.readFileSync(file,'utf8'),before)
-  }finally{await app.close()}
+  }finally{
+   try{await app.close()}finally{clearTimeout(watchdog)}
+  }
  }
  await session('release','0.5.0',profile,'seed')
  history(profile,project,true)
@@ -74,7 +78,7 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
   process.exit(73)
  `,path.join(profile,'sessions.sqlite')],{windowsHide:true,timeout:30000})
  assert.equal(interrupted.status,73)
- const current=process.env.ABHIFORGE_TEST_RELEASE||'release/phase51'
+ const current=process.env.ABHIFORGE_TEST_RELEASE||'release/phase52'
  await session(current,'0.7.0',profile,'upgrade')
  history(profile,project)
  await session(current,'0.7.0',profile,'restart')

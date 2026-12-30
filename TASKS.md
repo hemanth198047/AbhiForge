@@ -1,11 +1,17 @@
-Phase 7 | Run the prepared installer lifecycle smoke test on an isolated Windows host. Validate real code signing, signed update and rollback recovery. Windows Sandbox unavailable, Hyper-V access denied, no code signing identity found. Complete OS isolation for approved commands. Validate larger repository search, real interactive web apps and broader language tasks. Test inventory uses a bundled stdio server. Other tools remain in-process. Packaged stdio startup passed. No gateway inference until free eligibility and quota enforcement are verified.
-Phase 8 follow-up | Eight-file approval, restart and recovery passed in development Electron. Live worker proposals and dependency corpus search passed. Team and OpenCode inputs remain bounded.
-Phase 9 follow-up | Check repeated repair failures under Docker and restart behavior. Two concurrent file requests supported. Planning, edits and reviews use separate local processes. Two independent saved tasks can run together. Test larger task queues and task-level retry policies in future.
-Phase 10 follow-up | FreeLLMAPI discovery only. No verified free cloud quotas, no remote inference. Local caps include OpenCode.
-Phase 11 follow-up | Full project type checking, multi-file interactive browser apps, external MCP services and additional language runners remain open. Python isolated mode alone is not OS confinement.
-Phase 12 follow-up | Trusted signing identity and isolated Windows install/upgrade/uninstall required. Review OpenCode platform license and binary notices. Docker optional for Node/Python snapshots only. Host Git, OpenCode and other commands still require trusted projects.
-Phase 15 follow-up | Java standalone host runner implemented. Java build tools and container isolation remain open.
-Phase 20 | Stress scan, explorer paging, compact review, bounded ranking and MCP batches passed. Validate on additional real-world repositories.
-Phase 22 | Semantic and test discovery streaming implemented. Verify larger production projects and mixed files.
-Phase 24 | Standalone inline interaction covered. Multi-file web apps and full browser journeys remain open.
-Phase 27 | Automatic selection covers named top-level JS/TS declarations. Python functions, classes and Class.method supported in Phase 29. Named JS/TS methods on top-level classes supported in Phase 30. Overloads and deeper nesting require ranges.
+# Remaining work after the 0.7.0 local build
+
+## Distribution
+
+- [ ] Run the 0.5.0 to 0.7.0 install, upgrade, uninstall and rollback exercise in a disposable Windows guest, including interrupted installer updates. Profile recovery was tested separately.
+- [ ] Verify a trusted signing identity, timestamped binaries, pinned publisher updates and rollback. Unsigned releases and updates were rejected.
+- [ ] Close the four runtime notice exceptions in NOTICE_REVIEW.md before distributing binaries.
+- [ ] Investigate the Chromium launch stall in the normal GPU migration run. The software-rendered migration rerun passed.
+
+## Additional coverage
+
+- [ ] FreeLLMAPI stays discovery-only pending verified zero-cost routing and quota enforcement.
+- [ ] Provide isolated Git and OpenCode execution. Docker mode currently blocks host-only commands.
+- [ ] Extend literal direct Gradle modules to nested builds and Maven root validation to offline compilation and tests with approved dependencies.
+- [ ] Extend TypeScript direct dependency declarations to transitive package resolution.
+
+See PROJECT_STATE.md and TEST_STATUS.md for completed work and test evidence.

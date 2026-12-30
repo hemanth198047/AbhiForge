@@ -1,14 +1,15 @@
 {
   "name": "abhiforge",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.7.0",
   "main": "main.cjs",
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc && node build.cjs",
     "start": "npm run build && electron .",
     "test": "node acceptance.cjs",
     "package": "npm run build && electron-builder --win nsis --x64 --publish never",
-    "package:signed": "npm run build && electron-builder --win nsis --x64 --publish never -c.win.signExecutable=true -c.forceCodeSigning=true"
+    "package:signed": "npm run build && electron-builder --win nsis --x64 --publish never -c.win.signExecutable=true -c.forceCodeSigning=true",
+    "prepackage": "node --test --test-name-pattern=\"desktop, lockfile\" release.test.cjs"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",

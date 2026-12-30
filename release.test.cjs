@@ -1,5 +1,12 @@
 const {test}=require('node:test')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+test('desktop, lockfile and Windows guide agree on release version',()=>{
+ const version=require('./package.json').version
+ const lock=require('./package-lock.json')
+ assert.equal(lock.version,version)
+ assert.equal(lock.packages[''].version,version)
+ assert.ok(fs.readFileSync('WINDOWS.md','utf8').startsWith('# AbhiForge '+version+' for Windows x64'))
+})
 test('packaged runtime matches the current build',{skip:process.env.ABHIFORGE_PACKAGED!=='1'},()=>{
  const asar=require('@electron/asar')
  const archive=path.resolve(process.env.ABHIFORGE_TEST_RELEASE||'release','win-unpacked','resources','app.asar')

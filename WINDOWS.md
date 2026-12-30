@@ -1,16 +1,16 @@
-# AbhiForge 0.5.0 for Windows x64
+# AbhiForge 0.7.0 for Windows x64
 
 ## Local test build
 
 The installer is unsigned. Use only a build whose origin you trust. No auto-update service is enabled. Do not bypass Windows security warnings. The portable application is the entire release/win-unpacked directory. Keep its resources together.
 
-Use a standard Windows account, local Ollama and Git for Windows in its standard Program Files location. No WSL, Docker or cloud account is needed. Open a disposable Git folder first. Do not choose a drive root or a sensitive repository. Permissions on approved tests are those of the Windows account. This build has no OS-level sandbox for approved commands.
+Use a standard Windows account, local Ollama and Git for Windows in its standard Program Files location. No WSL, Docker or cloud account is needed. Open a disposable Git folder first. Do not choose a drive root or a sensitive repository. Permissions on approved tests are those of the Windows account. Host commands have no OS-level sandbox.
 
 ## Startup and diagnosis
 
 Start Ollama and use ollama list. The tested tags are qwen2.5-coder:14b and llama3.2:1b. Only exact digests from inference.cjs are supported. No models are downloaded automatically. Verify a model's license and storage needs before choosing to install one. Models shows memory use and routing. OpenCode requires local Qwen. Leave FreeLLMAPI disconnected unless you want catalog checks.
 
-Open System after selecting a project to check SQLite integrity, available system RAM and app memory. If a file is missing, check the extension, 256 KiB editor limit, project boundaries, ignore rules and UTF-8 encoding. Review Activity for permission failures. The app stores source snippets in the local Windows user profile. Avoid secrets. Treat preview and static checks as limited automated evidence.
+Open System after selecting a project to check SQLite integrity, available system RAM and app memory. If a file is missing, check the extension, 4 MiB editor limit, project boundaries, ignore rules and UTF-8 encoding. Review Activity for permission failures. The app stores source snippets in the local Windows user profile. Avoid secrets. Treat preview and static checks as limited automated evidence.
 
 ## Search, skills and local tools
 
@@ -46,13 +46,13 @@ After packaging, run `.\verify-release.ps1 -LocalBuild` from the checkout to com
 
 Use Node 24 on Windows. Run npm.cmd ci, npm.cmd run build, then npm.cmd test -- --gateway with the local services running. The acceptance suite creates disposable .evidence-* directories. npm.cmd run package builds locally without publishing. Keep setup artifacts out of Git. In PowerShell, set $env:ABHIFORGE_PACKAGED='1' before running the tests to exercise release/win-unpacked/AbhiForge.exe. Remove this variable for development runs.
 
-Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts eight files of up to 6 KB each. The editor and checkpoints support 256 KiB per file.
+Direct edits support @lines 10-15 followed by a task. The selected excerpt must fit 6 KB. Team accepts up to eight files with 6 KB excerpts. The editor and checkpoints support 4 MiB per file.
 
 ## Project tasks, budgets and isolation
 
-Team saves tasks with file lists, role and status. Load a task to edit the assignment before running it. The optional Llama reviewer requires the pinned local model. Under Models set a daily direct generation attempt limit (UTC midnight reset). Failed attempts and retries count. OpenCode is separate. Cloud generation stays disabled.
+Team saves tasks with file lists, role and status. Load a task to edit the assignment before running it. The optional Llama reviewer requires the pinned local model. Under Models set a daily local generation attempt limit (UTC midnight reset). Failed attempts and retries count. OpenCode generations share the same limit. Cloud generation stays disabled.
 
-Host tests run with account permissions by default. At Approved commands or higher, turn on Isolate tests in the workspace header to use Docker Desktop Linux containers for Node tests, Python unittest discovery and the test-and-propose action. This setting persists per project independently of history recovery. Docker mode blocks host-only terminal commands, Git and OpenCode. Other app features such as browser journeys and MCP still run locally. Approve only trusted projects.
+Host tests run with account permissions by default. At Approved commands or higher, turn on Isolate tests in the workspace header to use Docker Desktop Linux containers for Node tests, the Terminal command node --test Test.ts, Python unittest discovery and the test-and-propose action. This setting persists per project independently of history recovery. Docker mode blocks host-only terminal commands, Git and OpenCode. Other app features such as browser journeys and MCP still run locally. Approve only trusted projects.
 
 Before enabling this option, install and start Docker Desktop and obtain the exact local images listed below. Runtime pulls are disabled. If unavailable, tests fail without switching to host mode.
 
@@ -66,3 +66,39 @@ The packaged binary regression compares the OpenCode executable with the install
 ## Large projects
 
 Choose the project folder. Memory indexes supported text files across folders and returns up to 100 text matches. Reindex after external changes. Each editable file can contain up to 4 MiB of UTF-8. Use src/app.ts @lines 30-65 in Team or start a Chat request with @lines 30-65. Each model excerpt must fit 6 KB. Static checks cover the first 300 indexed files and skip files over 256 KiB.
+
+## Changes in 0.6.0
+
+Team queues two to eight unfinished tasks with disjoint targets and two active workers. All changes remain subject to file review. Named JS/TS selections include nested functions such as Cart.total.compute. Quality reads selected root tsconfig.json settings from the filtered snapshot. For trusted HTML, supply optional project CSS and classic JS paths in Quality before approving interaction checks. External resources stay blocked.
+
+The isolated TypeScript command requires a root Test.ts and erasable types. It uses Node's built-in support with no dependency installation. It is available only when Docker isolation is enabled.
+
+## Changes in 0.6.1
+
+For isolated Java tests, prepare the following pinned JDK in Docker Desktop.
+
+    docker --context desktop-linux pull eclipse-temurin@sha256:cd87715a8d45cfaa42419207c64680234f62785c49055cccd20437b5c9018380
+
+With isolation enabled, java -ea Test.java copies the single root source. Choose javac + java -ea Test to compile all indexed Java sources and run an unpackaged Test class with assertions. No Gradle, Maven, dependency downloads or annotation processors are used. With isolation off, the standalone Java command requires a host JDK and executes with Windows account permissions.
+
+Team can retry a temporary local model failure once per task. A retry repeats the whole task and consumes local requests. If both retry options are enabled, the total is still one retry per task. To select a TypeScript overload group include the word overloads and an exact name such as Cart.total. Nested Python definitions accept names such as Cart.total.round_price.
+
+## Changes in 0.6.2
+
+Quality > Check TypeScript project runs in a cancellable local process with a two-minute timeout. It reads tsconfig.json, local tsconfig.*.json settings, source declarations and project references. Up to 10,000 TypeScript and config files, 64 MiB total, 4 MiB each and 64 configs are supported. Root manifest dependencies can supply local declarations. Composite projects with emission enabled produce declarations in memory only. Findings show diagnostic codes and locations. This check is separate from the automatic snapshot scan.
+
+Team workers now wait for the desktop to acknowledge their last response before exiting. Cancelled or failed batches still leave source files unchanged.
+
+## Changes in 0.7.0
+
+OpenCode review and proposal calls now use a temporary loopback listener. It checks the pinned local model and reserves each generation against the same project budget as Chat and Team. Retries count separately. A single review can consume multiple requests. Missing token metrics never make an attempt free. The limit resets at midnight UTC. No cloud inference is enabled.
+
+With isolation enabled, Terminal also offers gradle --offline check. Review the approval dialog before executing trusted project code. The snapshot includes a root Gradle build, optional settings and up to 32 direct subprojects with literal include lines plus Java sources from src/main/java and src/test/java. No wrappers, host dependency caches, properties, resources or network downloads are available. A successful exit means the Gradle check task returned success on this snapshot. It can succeed without running any tests. Build logs stay hidden. Install this pinned image separately in Docker Desktop before use.
+
+    docker --context desktop-linux pull gradle@sha256:21bd311ed01360c189b8870c6b6e988199ff10f72d445d02fb39d3cff9da91d7
+
+In Quality, expand Browser journey to run explicit local HTML, CSS and JS modules in Edge. Review trusted files before approval. Use dummy values. The runner checks 1100 and 390 pixel layouts.
+
+Docker Terminal also offers sh Test.sh (root script only) and mvn -o -N validate (root POM only, no compilation or unit tests). For Maven install the following image.
+
+    docker --context desktop-linux pull maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320

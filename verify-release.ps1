@@ -1,5 +1,6 @@
 param(
     [switch]$LocalBuild,
+    [ValidatePattern('^phase[0-9]+$')][string]$Phase,
     [ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$SignerSha256
 )
 $ErrorActionPreference = 'Stop'
@@ -7,8 +8,32 @@ $version = (Get-Content -Raw -LiteralPath "$PSScriptRoot/package.json" | Convert
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable release version' }
 $name = "AbhiForge-$version-x64-Setup.exe"
 $folder = Join-Path $PSScriptRoot release
+if ($Phase) { $folder = Join-Path $folder $Phase }
 $setup = Get-Item -LiteralPath (Join-Path $folder $name)
 $desktop = Get-Item -LiteralPath "$folder/win-unpacked/AbhiForge.exe"
+foreach ($item in @($setup,$desktop)) {
+    if ($item -isnot [System.IO.FileInfo] -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Expected regular release files'
+    }
+    $meta = $item.VersionInfo
+    $description = if ($item.Name -eq $name) { 'Local-first engineering workspace' } else { 'AbhiForge' }
+    if ($meta.ProductName -cne 'AbhiForge' -or $meta.FileDescription -cne $description -or
+        $meta.ProductVersion -notin @($version,"$version.0") -or
+        $meta.FileVersion -notin @($version,"$version.0")) {
+        throw "Unexpected product, executable type or version in $($item.Name)"
+    }
+}
+# NSIS can use a 32-bit bootstrapper. Check the desktop PE machine type.
+$reader = [IO.BinaryReader]::new($desktop.OpenRead())
+try {
+    if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Missing executable header' }
+    $reader.BaseStream.Position = 0x3C
+    $offset = $reader.ReadUInt32()
+    $reader.BaseStream.Position = $offset
+    if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+        throw 'Expected Windows x64 desktop executable'
+    }
+} finally { $reader.Dispose() }
 $lines = Get-Content -LiteralPath "$folder/latest.yml"
 $sha = [Security.Cryptography.SHA512]::Create()
 $stream = $setup.OpenRead()
