@@ -264,7 +264,7 @@ app.whenReady().then(()=>{
    if(risky(value)||risky(before))throw Error('Possible credential. Inference blocked.')
    if(value.length>1000||!(await installed()).includes('qwen2.5-coder:14b'))throw Error('Local Qwen required')
    controller=new AbortController()
-   after=await require('./engine.cjs').review(before,controller.signal,value)
+   after=await require('./engine.cjs').review(before,controller.signal,value,state.root,usage)
    if(before.includes('\r\n'))after=after.replace(/\r?\n/g,'\r\n')
   }
   if(after===before||after.includes('\0')||Buffer.byteLength(after)>require('./ranges.cjs').maxBytes||read(state.root,state.file)!==before)throw Error('Unchanged, oversized or stale proposal')
@@ -322,7 +322,7 @@ app.whenReady().then(()=>{
   if(risky(source))throw Error('Possible credential. Inference blocked.')
   if(source!==state.before)throw Error('Source changed. Reopen file.')
   controller=new AbortController()
-  const text=await require('./engine.cjs').review(source,controller.signal)
+  const text=await require('./engine.cjs').review(source,controller.signal,undefined,state.root,usage)
   if(read(state.root,state.file)!==source)throw Error('Source changed during review')
   state.messages.push({role:'OpenCode review · '+state.file,text})
   state.status='Review complete'

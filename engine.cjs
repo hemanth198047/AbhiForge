@@ -7,14 +7,14 @@ const os=require('node:os')
 const exe=path.join(__dirname.replace(/app\.asar$/, 'app.asar.unpacked'),'node_modules','opencode-windows-x64','bin','opencode.exe')
 const model='qwen2.5-coder:14b'
 
-function environment(home){
+function environment(home,options){
  const config={
   enabled_providers:['ollama'],model:'ollama/'+model,small_model:'ollama/'+model,
   agent:{forge:{mode:'primary',steps:2,temperature:0,permission:{'*':'deny'},prompt:'Respond with text only. You cannot run tools. When asked to replace source, respond with exactly one fenced code block containing the complete new file. Never request filesystem access.'}},
   share:'disabled',autoupdate:false,snapshot:false,permission:{'*':'deny'},
   lsp:false,formatter:false,plugin:[],mcp:{},
   provider:{ollama:{npm:'@ai-sdk/openai-compatible',name:'Ollama',
-    options:{baseURL:'http://127.0.0.1:11434/v1'},
+    options,
     models:{[model]:{name:model,limit:{context:8192,output:1500}}}}}
  }
  return {
@@ -30,13 +30,20 @@ function environment(home){
  }
 }
 
-async function review(source,signal,instruction){
+async function review(source,signal,instruction,root,ledger){
+ signal.throwIfAborted()
+ const {limit,attempts}=ledger.budget(root)
+ // The relay still reserves each attempt atomically, including retries.
+ if(limit&&attempts>=limit)throw Error('Daily direct request limit reached. Check Models.')
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'abhiforge-'))
  const workspace=path.join(home,'work')
  fs.mkdirSync(workspace)
+ let route
  try{
+  route=await require('./opencode-budget.cjs').open(root,ledger,signal)
+  signal.throwIfAborted()
   const proc=spawn(exe,['run','--agent','forge','--pure','--format','json','--model','ollama/'+model],{
-   cwd:workspace,env:environment(home),windowsHide:true,signal,timeout:120000
+   cwd:workspace,env:environment(home,route.options),windowsHide:true,signal,timeout:120000
   })
   const closed=once(proc,'close')
   proc.stdin.on('error',()=>{})
@@ -53,6 +60,7 @@ async function review(source,signal,instruction){
    }catch{error=true}
   })
   const [code]=await closed
+  if(route.limited())throw Error('Daily direct request limit reached. Check Models.')
   if(code!==0||error||!result.trim())throw Error('OpenCode request failed')
   if(instruction){
    const match=result.trim().match(/^\x60{3}[^\n]*\n([\s\S]*?)\r?\n\x60{3}$/)
@@ -61,6 +69,7 @@ async function review(source,signal,instruction){
   }
   return result
  }finally{
+  await route?.close()
   if(path.dirname(home)===os.tmpdir()&&path.basename(home).startsWith('abhiforge-'))
    fs.rmSync(home,{recursive:true,force:true,maxRetries:3})
  }

@@ -64,7 +64,7 @@ function ledger(db){
     db.exec('BEGIN IMMEDIATE')
     try{
      const {limit,attempts}=budget(root,start)
-     if(limit&&attempts>=limit)throw Error('Daily direct request limit reached. Check Models.')
+     if(limit&&attempts>=limit)throw Object.assign(Error('Daily direct request limit reached. Check Models.'),{code:'ATTEMPT_LIMIT'})
      id=insert.run(root,model,start,0,null,null,'started').lastInsertRowid
      db.exec('COMMIT')
     }catch(err){db.exec('ROLLBACK');throw err}

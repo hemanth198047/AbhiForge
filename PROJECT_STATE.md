@@ -20,3 +20,4 @@ Phase 29 | Added automatic Python selection in Chat and Team including decorated
 Phase 30 | JS/TS qualified method selection. Latest unsigned portable app in release/phase30/win-unpacked. Existing installer unchanged.
 Phase 31 | Separate short-lived local inference workers for Team operations. Parent retains ledger and proposal controls.
 Phase 32 | Added paired task execution and atomic proposal staging. Latest unsigned Windows build in release/phase32/win-unpacked. Existing 0.5.0 installer unchanged.
+OpenCode | Local requests share the project ledger. Exhausted budgets block startup and the relay enforces per-request reservations.

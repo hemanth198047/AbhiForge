@@ -25,14 +25,14 @@ export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v
  <li>Choose a routing policy below. FreeLLMAPI is optional and only reads catalog data. Use the sidebar to connect or disconnect it.</li></ol>
  {s.budget&&<><h2>Daily project budget</h2>
  <p>{s.budget.attempts} attempts · {s.budget.tokens} reported tokens · {s.budget.limit?Math.max(0,s.budget.limit-s.budget.attempts)+' attempts left':'Unlimited attempts'}</p>
- <p>Resets {new Date(s.budget.reset).toLocaleString()}. Every direct Ollama generation counts, including retries and failures. OpenCode, cache hits and model loading are excluded.</p>
+ <p>Resets {new Date(s.budget.reset).toLocaleString()}. Each local generation counts, including OpenCode requests, retries and failures. Cache hits and model loading are excluded.</p>
  <label>Daily attempt limit <input aria-label="Daily attempt limit" type="number" min="0" max="100000" placeholder={String(s.budget.limit)} value={limit} onChange={e=>setLimit(e.target.value)}/></label>
  <button disabled={busy||!limit} onClick={()=>run('budget',limit)}>Set limit</button> <small>0 disables the limit.</small></>}
  <label>Generation routing <select aria-label="Generation routing" value={s.routing||'Manual'} disabled={busy} onChange={e=>run('route',e.target.value)}>{Object.keys(explanation).map(p=><option key={p}>{p}</option>)}</select></label>
  <p>{explanation[s.routing||'Manual']} Choosing a model in Chat switches to Manual.</p>
- <h2>Direct Ollama usage · This project</h2>
- <p>Token counts come from completed generations. OpenCode usage is excluded.</p>
- {!s.usage?.length&&<p>No direct generations recorded.</p>}
+ <h2>Local Ollama usage · This project</h2>
+ <p>Token totals include only usage reported by the local model.</p>
+ {!s.usage?.length&&<p>No local generations recorded.</p>}
  {s.usage?.map(u=><div className="event" key={u.model}><b>{u.model}</b><div>{u.completed}/{u.requests} completed</div><div>{u.input??'—'} in · {u.output??'—'} out · {u.latency} ms average</div></div>)}
  <h2>Installed models</h2>
  {s.inventory?.map(m=><div className="event" key={m.name}><div><b>{m.name}</b><br/>{m.format} · {(m.bytes/1e9).toFixed(2)} GB</div><div>{m.eligible?'Verified':'Disabled'}</div>
