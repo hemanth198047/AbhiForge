@@ -45,7 +45,7 @@ app.whenReady().then(()=>{
  const backups=require('./recovery.cjs').recovery(db,app.getPath('userData'),require('electron').safeStorage)
  db.exec('CREATE TABLE IF NOT EXISTS isolated_projects(root TEXT PRIMARY KEY)')
  const isolationEnabled=()=>!!state.root&&!!db.prepare('SELECT 1 FROM isolated_projects WHERE root=?').get(state.root)
- const history=require('./checkpoints.cjs').checkpoints(db,read)
+ const history=require('./checkpoints.cjs').checkpoints(db,read,isolationEnabled)
  db.exec('CREATE TABLE IF NOT EXISTS sessions(root TEXT PRIMARY KEY, data TEXT)')
  let state=JSON.parse(db.prepare('SELECT data FROM sessions ORDER BY rowid DESC LIMIT 1').get()?.data||'{"messages":[]}')
  function save(){

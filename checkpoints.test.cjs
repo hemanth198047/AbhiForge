@@ -5,14 +5,15 @@ const {DatabaseSync}=require('node:sqlite')
 const {checkpoints}=require('./checkpoints.cjs')
 const {execFileSync}=require('node:child_process')
 
-test('restore protects Git HEAD and preserves uncommitted bytes',()=>{
+for(const isolated of [false,true])test('restore protects Git HEAD and preserves uncommitted bytes, isolation='+isolated,()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))
  const file='demo.js',target=path.join(root,file)
  const git=(...args)=>execFileSync('git',['-c','user.name=Test','-c','user.email=test@example.invalid','-c','commit.gpgsign=false',...args],{cwd:root,encoding:'utf8'}).trim()
  git('init','-q')
  git('commit','--allow-empty','-qm','Base')
  const db=new DatabaseSync(':memory:')
- const store=checkpoints(db,()=>fs.readFileSync(target,'utf8'))
+ if(isolated)git('pack-refs','--all')
+ const store=checkpoints(db,()=>fs.readFileSync(target,'utf8'),()=>isolated)
  const state={root,file,before:'// unsaved changes\r\n',after:'// edited\r\n'.repeat(180000)}
  fs.writeFileSync(target,state.before)
  assert.throws(()=>store.apply({...state,after:'x'.repeat(require("./ranges.cjs").maxBytes+1)}),/oversized/)

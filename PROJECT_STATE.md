@@ -31,3 +31,4 @@ Run flat Gradle modules, Maven validation and shell tests offline | Supports lit
 Block host command fallback in Docker mode | Docker mode rejects host-only terminal, Git and OpenCode requests. These features still require trusted host mode.
 Inventory runtime and renderer notices including Playwright third-party text | Reviewed archive and documented unresolved distribution evidence in NOTICE_REVIEW.md.
 Exercise large profile recovery after interrupted SQLite writes | Added upgrade, restart and rollback coverage for 2500 checkpoints and an interrupted transaction on disposable profiles.
+Read checkpoint revisions without launching host Git in Docker mode | Read bounded loose and packed branch refs or detached HEAD directly. Unsupported Git layouts block checkpoint use in Docker mode.

@@ -15,7 +15,33 @@ function gitHead(root){
  }catch{return null}
 }
 
-function checkpoints(db,read){
+function isolatedHead(root){
+ const git=path.join(root,'.git')
+ if(!fs.existsSync(git))return null
+ const invalid=()=>{throw Error('Cannot safely read Git HEAD in Docker mode')}
+ if(!fs.lstatSync(git).isDirectory()||fs.realpathSync.native(git)!==git)invalid()
+ function load(name,max=4096){
+  const file=path.join(git,name)
+  const stat=fs.lstatSync(file,{throwIfNoEntry:false})
+  if(!stat)return
+  if(!stat.isFile()||stat.nlink!==1||stat.size>max||fs.realpathSync.native(file)!==file)invalid()
+  return fs.readFileSync(file,'utf8').trim()
+ }
+ const oid=value=>/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value)?value:invalid()
+ const head=load('HEAD')
+ if(!head?.startsWith('ref: '))return oid(head)
+ const ref=head.slice(5)
+ if(!/^refs\/heads\/[\w.-]+(?:\/[\w.-]+)*$/.test(ref)||ref.includes('..')||ref.split('/').some(p=>p.endsWith('.')))invalid()
+ const loose=load(ref)
+ if(loose!==undefined)return oid(loose)
+ if(fs.existsSync(path.join(git,'reftable')))invalid()
+ const packed=load('packed-refs',4*1024*1024)
+ const entry=packed?.split(/\r?\n/).find(line=>line.endsWith(' '+ref))
+ return entry?oid(entry.split(' ')[0]):null
+}
+
+function checkpoints(db,read,isolated=()=>false){
+ const revision=root=>isolated()?isolatedHead(root):gitHead(root)
  db.exec('CREATE TABLE IF NOT EXISTS checkpoints(id INTEGER PRIMARY KEY, root TEXT, file TEXT, original TEXT, replacement TEXT, head TEXT, created INTEGER, restored INTEGER)')
  const latest=db.prepare('SELECT * FROM checkpoints WHERE root=? AND file=? ORDER BY id DESC LIMIT 1')
  function current({root,file}){
@@ -45,14 +71,14 @@ function checkpoints(db,read){
   apply({root,file,before,after}){
    if(!after||Buffer.byteLength(after)>require('./ranges.cjs').maxBytes||after.includes('\0'))throw Error('Invalid or oversized proposal')
    if(read(root,file)!==before)throw Error('Changed on disk. Reopen file.')
-   const head=gitHead(root)
+   const head=revision(root)
    db.prepare('INSERT INTO checkpoints(root,file,original,replacement,head,created) VALUES(?,?,?,?,?,?)').run(root,file,before,after,head,Date.now())
    replace(root,file,before,after)
   },
   restore(state,id){
    const row=current(state)
    if(!row||row.id!==id||state.after)throw Error('Checkpoint unavailable')
-   if(row.head!==gitHead(row.root))throw Error('Git HEAD changed. Restore blocked.')
+   if(row.head!==revision(row.root))throw Error('Git HEAD changed. Restore blocked.')
    replace(row.root,row.file,row.replacement,row.original)
    db.prepare('UPDATE checkpoints SET restored=? WHERE id=?').run(Date.now(),id)
    return row.original
