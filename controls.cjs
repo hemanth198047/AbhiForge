@@ -1,7 +1,7 @@
 const path=require('node:path')
 const {execFile}=require('node:child_process')
 const levels=['Read only','Workspace edit','Approved commands','Restricted autonomous']
-const actions=['diagnostics','backup','recover','benchmark','team','quality','preview','journey','interactive','related','skill','mcp','plan','repair','index','notes','resources','isolation','budget','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const actions=['diagnostics','backup','recover','benchmark','team','projectTypes','quality','preview','journey','interactive','related','skill','mcp','plan','repair','index','notes','resources','isolation','budget','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
 const commands=new Map([
  ['node --version',[process.execPath,['--version']]],
  ['node --test',[process.execPath,['--test']]],

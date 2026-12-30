@@ -15,16 +15,16 @@ function directory(root,relative){
  }
  return current
 }
-function sourcePath(root,file){
+function sourcePath(root,file,config=false){
  if(typeof file!=='string'||file.includes('..')||file.startsWith('/'))throw Error('Unsupported file')
  const parts=file.split('/'),name=parts.pop()
- if(!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java|rs|go|cs|md|sql|sh|xml|yaml|yml)$/.test(name)) throw Error('Unsupported file')
+ if(!(config&&file==='tsconfig.json')&&!/^[a-zA-Z0-9_-][\w.-]*\.(js|ts|tsx|jsx|cjs|mjs|py|css|html|java|rs|go|cs|md|sql|sh|xml|yaml|yml)$/.test(name)) throw Error('Unsupported file')
  const p=path.join(directory(root,parts.join('/')),name), stat=fs.lstatSync(p,{bigint:true})
  if(!stat.isFile()||stat.nlink!==1n||fs.realpathSync.native(p)!==p||stat.size>require('./ranges.cjs').maxBytes) throw Error('Unsafe or oversized file')
  return {p,signature:[stat.dev,stat.ino,stat.size,stat.mtimeNs,stat.ctimeNs].join(':')}
 }
-function read(root,file){
- const b=fs.readFileSync(sourcePath(root,file).p)
+function read(root,file,config=false){
+ const b=fs.readFileSync(sourcePath(root,file,config===true).p)
  if(!require('node:buffer').isUtf8(b)||b.includes(0)) throw Error('Expected UTF-8')
  return b.toString()
 }
@@ -146,7 +146,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let attempt=1,diagnostics,journey,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
+ let attempt=1,diagnostics,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -193,6 +193,12 @@ app.whenReady().then(()=>{
   }
   save()
  }
+ if(action==='projectTypes'){
+  directory(state.root,'')
+  controller=new AbortController()
+  projectTypes=await require('./project-worker.cjs').run(state.root,controller.signal)
+  outcome=projectTypes.checked+' files checked, '+projectTypes.count+' diagnostics, '+projectTypes.withheld+' withheld'
+ }
  if(action==='journey'){
   const runner=require('./journey.cjs')
   let plan
@@ -221,7 +227,9 @@ app.whenReady().then(()=>{
   }
   controller??=new AbortController()
   const stats=(action!=='quality'&&index.snapshot(state.root))||await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
-  quality={...stats,...checker.inspect(index.first(state.root),file=>read(state.root,file))}
+  const sample=index.first(state.root)
+  if(fs.existsSync(path.join(state.root,'tsconfig.json')))sample.unshift({file:'tsconfig.json'})
+  quality={...stats,...checker.inspect(sample,file=>read(state.root,file,true))}
  }
  if(['index','notes','related','skill','mcp'].includes(action)){
   directory(state.root,'')
@@ -409,7 +417,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,memoryView,journey,quality,views,diagnostics}
+ return {...await view(),terminal,git,inventory,memoryView,journey,projectTypes,quality,views,diagnostics}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

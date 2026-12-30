@@ -7,15 +7,16 @@ function inspect(files,read){
  const issues=[],types={}
  let tests=0,linted=0,parsed=0
  const graph=new Map(),sources=new Map()
- let bytes=0,skipped=0
+ let config,bytes=0,skipped=0
  for(const {file} of files){
   const ext=path.extname(file).slice(1)
   types[ext]=(types[ext]||0)+1
   if(/\.test\.|\.spec\.|^test_|_test\./.test(file))tests++
   let source
-  try{source=read(file)}catch{continue}
+  try{source=read(file)}catch{if(file==='tsconfig.json')issues.push({file,rule:'Configuration unavailable. Using snapshot defaults'});continue}
   if(Buffer.byteLength(source)>262144){issues.push({file,rule:"Static analysis skipped above 256 KiB"});continue}
   if(risky(source)){issues.push({file,rule:'Possible credential · value withheld'});continue}
+  if(file==='tsconfig.json')config=source
   if(['ts','tsx','jsx'].includes(ext)){
    parsed++
    try{
@@ -48,8 +49,8 @@ function inspect(files,read){
    if(file<match&&graph.get(match)?.some(t=>t===file||t+'.js'===file))issues.push({file,rule:'Circular import with '+match})
   }
  }
- require("./typecheck.cjs")(sources,issues)
- return {checked:sources.size,skipped,types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
+ const checked=require("./typecheck.cjs")(sources,issues,config)
+ return {checked,skipped,types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
 }
 function exerciseControls(){
  const checks=[]

@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {journey?:{width:number,passed:boolean,steps?:number,failedStep?:number,blocked:number,errors:number,overflow?:boolean}[],isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+type State=Resources & {journey?:{width:number,passed:boolean,steps?:number,failedStep?:number,blocked:number,errors:number,overflow?:boolean}[],projectTypes?:{checked:number,projects:number,withheld:number,count:number,diagnostics:{file:string,line?:number,code:string}[]},isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
 declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function reviewDiff(before:string,after:string){
  if(before.length+after.length<500000){
@@ -134,7 +134,17 @@ function App(){
  {s.quality&&<><p>{s.quality.linted} JavaScript files linted · {s.quality.parsed} TypeScript or JSX files parsed / {s.quality.checked} TypeScript files type-checked ({s.quality.skipped} over limit, local snapshot only) · {s.quality.tests} test files · {s.quality.withheld} possible secrets withheld</p>
  <p>First 300 indexed files · {Object.entries(s.quality.types).map(([k,v])=>k+' '+v).join(' · ')}</p>
  <h2>{s.quality.count} findings</h2>
- {s.quality.issues.map((item,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',item.file)}>{item.file}</button><div>{item.line}</div><div>{item.rule}</div></div>)}</>}
+ {s.quality.issues.map((item,i)=><div className="event" key={i}>{item.file==='tsconfig.json'?<strong>{item.file}</strong>:<button disabled={!!busy} onClick={()=>run('read',item.file)}>{item.file}</button>}<div>{item.line}</div><div>{item.rule}</div></div>)}</>}
+ <h2>TypeScript project</h2>
+ <p>Check local tsconfig references and sources in a separate process. Direct dependency declarations and composite outputs are checked in memory. No scripts or disk writes. Up to 10,000 files and 64 MiB.</p>
+ <button disabled={!!busy} onClick={()=>run('projectTypes')}>Check TypeScript project</button>
+ {s.projectTypes&&<>
+ <p>Configurations {s.projectTypes.projects} &middot; Files checked {s.projectTypes.checked} &middot; Diagnostics {s.projectTypes.count} &middot; Withheld {s.projectTypes.withheld}</p>
+ {!s.projectTypes.checked&&<p>No TypeScript sources checked. Check the root tsconfig.json and its file selection.</p>}
+ {s.projectTypes.withheld>0&&<p>Partial result. Some files were sensitive, oversized or unreadable.</p>}
+ {s.projectTypes.count>200&&<p>Showing the first 200 diagnostics.</p>}
+ {s.projectTypes.diagnostics.map((item,i)=><div className="event" key={i}><strong>{item.file}</strong><div>{item.line}</div><div>{item.code}</div></div>)}
+ </>}
  <h2>Static HTML preview</h2><p>Select an HTML file to inspect desktop and narrow layouts. Scripts and external assets are blocked.</p>
  <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('preview')}>Check layout</button>
  <p>For trusted apps, test inline scripts and the first visible non-submit button at two widths. Add up to eight local assets below. Network requests stay blocked.</p>
@@ -155,7 +165,7 @@ function App(){
  {v.violations.map(a=><p key={a.help}>{a.help} ({a.count})</p>)}
  <img style={{maxWidth:'100%'}} alt={'Layout at '+v.width+' pixels'} src={v.image}/></div>)}
  </article>}
- {['index','quality','notes','skill','mcp'].includes(busy)&&<header>{output||'Scanning project...'}<button onClick={()=>forge.run('cancel')}>Cancel scan</button></header>}
+ {['index','quality','projectTypes','notes','skill','mcp'].includes(busy)&&<header>{output||'Scanning project...'}<button onClick={()=>forge.run('cancel')}>Cancel scan</button></header>}
  {panel==='Memory'&&<article>
  <header><h2>Project memory</h2><button disabled={!!busy} onClick={()=>run('index')}>Reindex</button></header>
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
