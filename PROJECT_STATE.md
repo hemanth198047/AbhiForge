@@ -27,3 +27,4 @@ Exercise discovery and explorer paging on a mixed dependency corpus | Set ABHIFO
 Run approved folder and test analysis over local MCP stdio | Bundled analysis server accepts batches of 500 indexed paths, up to 100000 per request.
 Add approved module browser journeys to desktop Quality | Run explicit trusted HTML module journeys in local Edge at 1100 and 390 px. Up to 32 files and 30 actions.
 Resolve local dependency declarations and composite TypeScript outputs | Quality and CLI check direct package declarations and in-memory composite outputs. No installation or disk emission.
+Run flat Gradle modules, Maven validation and shell tests offline | Supports literal Gradle children, root-only Maven validate and sh Test.sh in Docker. See scripts/README.md for limits.

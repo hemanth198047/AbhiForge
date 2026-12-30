@@ -51,3 +51,4 @@ Exercise discovery and explorer paging on a mixed dependency corpus | Six tests 
 Run approved folder and test analysis over local MCP stdio | Eight tests passed including desktop approvals, cross-batch pairing, unknown tool refusal and large inventory.
 Add approved module browser journeys to desktop Quality | Build passed. Four browser CLI and three preview tests passed. Desktop 12-step journey passed after correcting the UI separator.
 Resolve local dependency declarations and composite TypeScript outputs | All eight project and type tests passed including Zod, stale declarations, missing dependencies, sensitive input and desktop cancellation.
+Run flat Gradle modules, Maven validation and shell tests offline | All 14 offline and isolation checks passed, including missing modules, broken child dependency, valid and invalid POM and shell exit status.

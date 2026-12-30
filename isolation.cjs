@@ -3,15 +3,40 @@ const {execFile}=require('node:child_process')
 const {randomUUID}=require('node:crypto')
 const {risky}=require('./memory.cjs')
 const images={
+ java:'eclipse-temurin@sha256:cd87715a8d45cfaa42419207c64680234f62785c49055cccd20437b5c9018380',
  node:'node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f',
  python:'python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e'
 }
+images.typescript=images.node
+images.javac=images.java
+images.shell=images.node
+const runtimes=new Map([
+ ['sh Test.sh','shell'],
+ ['mvn -o -N validate','maven'],
+ ['gradle --offline check','gradle'],
+ ['node --test','node'],
+ ['java -ea Test.java','java'],
+ ['javac + java -ea Test','javac'],
+ ['python -m unittest discover','python'],
+ ['node --test Test.ts','typescript']
+])
 const bootstrap={
- node:['node','-e',[
-  "const fs=require('node:fs')",
-  "for(const [name,data] of JSON.parse(fs.readFileSync(0,'utf8'))){fs.mkdirSync(require('node:path').dirname(name),{recursive:true});fs.writeFileSync(name,data,{flag:'wx'})}",
-  "process.exit(require('node:child_process').spawnSync(process.execPath,['--test'],{stdio:'inherit'}).status??2)"
- ].join(';')],
+ shell:['/bin/sh','-eu'],
+ java:['/bin/sh','-ec','cat > Test.java && exec java -Xmx192m -ea Test.java'],
+ // Read paths and base64 data as separate lines. Never evaluate project text.
+ javac:['/bin/sh','-ec',[
+  'set --',
+  'while IFS= read -r file; do',
+  ' IFS= read -r data || exit 2',
+  ' mkdir -p "$(dirname "./$file")"',
+  ' printf "%s" "$data" | base64 -d > "./$file"',
+  ' set -- "$@" "./$file"',
+  'done',
+  'javac -J-Xmx192m -proc:none -encoding UTF-8 -d /work/classes "$@"',
+  'exec java -Xmx192m -ea -cp /work/classes Test'
+ ].join('\n')],
+ node:nodeBootstrap(['--test']),
+ typescript:nodeBootstrap(['--test','Test.ts']),
  python:['python','-I','-B','-c',[
   'import sys,json,pathlib,os',
   'for name,data in json.load(sys.stdin):',
@@ -21,12 +46,27 @@ const bootstrap={
   'os.execv(sys.executable,[sys.executable,"-I","-B","-m","unittest","discover"])'
  ].join('\n')]
 }
+function nodeBootstrap(args){
+ return ['node','-e',[
+  "const fs=require('node:fs')",
+  "for(const [name,data] of JSON.parse(fs.readFileSync(0,'utf8'))){fs.mkdirSync(require('node:path').dirname(name),{recursive:true});fs.writeFileSync(name,data,{flag:'wx'})}",
+  "process.exit(require('node:child_process').spawnSync(process.execPath,"+JSON.stringify(args)+",{stdio:'inherit'}).status??2)"
+ ].join(';')]
+}
+const extensions={node:/\.[cm]?js$/i,python:/\.py$/i,typescript:/\.(ts|[cm]?js)$/,java:/^Test\.java$/,javac:/\.java$/}
+const entries={
+ shell:/^Test\.sh$/,
+ node:/(^|\/)(test\/.+|test|test-.+|.+[._-]test)\.[cm]?js$/,
+ python:/(^|\/)test[^/]*\.py$/,
+ java:/^Test\.java$/,javac:/^Test\.java$/,typescript:/^Test\.ts$/
+}
+extensions.shell=/^Test\.sh$/
 function snapshot(rows,read,language){
  if(!Object.hasOwn(images,language))throw Error('Unsupported test runtime')
  const files=[]
  let bytes=0
  for(const {file} of rows){
-  if(!(language==='node'?/\.[cm]?js$/i:/\.py$/i).test(file))continue
+  if(!extensions[language].test(file))continue
   if(!/^[\w .\/-]+$/.test(file)||file.startsWith('/')||file.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Invalid test path')
   const text=read(file)
   if(risky(text))throw Error('Potential credential in snapshot')
@@ -34,7 +74,7 @@ function snapshot(rows,read,language){
   if(bytes>8388608||files.length>=2000)throw Error('Test snapshot exceeds 8 MiB or 2000 files')
   files.push([file,text])
  }
- const pattern=language==='node'?/(^|\/)(test\/.+|test|test-.+|.+[._-]test)\.[cm]?js$/:/(^|\/)test[^/]*\.py$/
+ const pattern=entries[language]
  if(!files.some(([file])=>pattern.test(file)))throw Error('No discoverable tests in the indexed snapshot')
  return files
 }
@@ -62,7 +102,10 @@ async function isolated(language,files,signal){
    resolve({ok:!err,text,code:String(err?.code||0)})
   })
   child.stdin.on('error',()=>{})
-  child.stdin.end(JSON.stringify(files))
+  if(language==='shell')child.stdin.end(files[0][1].replace(/\r\n/g,'\n'))
+  else if(language==='java')child.stdin.end(files[0][1])
+  else if(language==='javac')child.stdin.end(files.map(([file,text])=>file+'\n'+Buffer.from(text).toString('base64')+'\n').join(''))
+  else child.stdin.end(JSON.stringify(files))
  })
 }
-module.exports={images,snapshot,isolated}
+module.exports={runtimes,images,snapshot,isolated}

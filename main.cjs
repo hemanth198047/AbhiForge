@@ -82,7 +82,7 @@ app.whenReady().then(()=>{
  }
  const models=await installed().catch(()=>[])
  const model=inference.routes(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing)[0]
- return {...state,isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...new Set([...commands.keys(),...(isolationEnabled()?['python -m unittest discover']:[])])],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...new Set([...commands.keys(),...(isolationEnabled()?require('./isolation.cjs').runtimes.keys():[])])],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model},repairing=false){
  const instruction=prompt
@@ -382,17 +382,23 @@ app.whenReady().then(()=>{
  if(action==='repair'&&attempt===1&&(!state.file||state.after||Buffer.byteLength(state.before)>6000||!(await installed()).includes('qwen2.5-coder:14b')))throw Error('Select a file up to 6 KB with no pending changes and start local Qwen')
  if(action==='test'||action==='terminal'||action==='repair'){
   const command=action==='terminal'?value:'node --test'
-  const sandboxed=isolationEnabled()&&['node --test','python -m unittest discover'].includes(command)
+  const sandboxed=isolationEnabled()&&require('./isolation.cjs').runtimes.has(command)
   if(!sandboxed&&!commands.has(command)){outcome='Blocked';throw Error('Command is not approved')}
   directory(state.root,'')
   const propose=action==='repair'&&require('./planning.cjs').canPropose(attempt,state.before)
-  if(await approve(action==='repair'?(!propose?'Run final tests without another proposal?':'Run tests and propose a local fix on failure? Attempt '+attempt+' of 3'):'Run '+command+'?',state.root+(sandboxed?'\nDocker Desktop, network disabled. Only indexed source for the chosen language is copied. Results cover this snapshot only.':'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.'))){
+  const gradle=sandboxed&&command==='gradle --offline check'
+  const maven=sandboxed&&command==='mvn -o -N validate'
+  const scope=maven?'\nDocker Desktop will validate only the trusted root pom.xml offline. No compilation or tests.':gradle?'\nDocker Desktop will execute trusted root and included subproject Gradle build and settings scripts with main and test Java sources. Network disabled. No host cache, dependencies or wrapper. Only the result and exit code are displayed.':sandboxed?'\nDocker Desktop, network disabled. Only indexed source for the chosen language is copied. Results cover this snapshot only.':'\nOnly approve trusted projects. Tests can execute arbitrary code as your account.'
+  if(await approve(action==='repair'?(!propose?'Run final tests without another proposal?':'Run tests and propose a local fix on failure? Attempt '+attempt+' of 3'):'Run '+command+'?',state.root+scope)){
    directory(state.root,'')
    controller=new AbortController()
    let result
-   if(sandboxed){
+   if(gradle||maven){
+    const checked=await require('./gradle.cjs').run(state.root,controller.signal,maven)
+    result={ok:checked.success,code:String(checked.exit),text:(maven?'Offline Maven validation':'Offline Gradle check')+' - '+checked.files+' files - '+checked.stage+'. Build output withheld.'}
+   }else if(sandboxed){
     const runner=require('./isolation.cjs')
-    const language=command==='node --test'?'node':'python'
+    const language=runner.runtimes.get(command)
     controller??=new AbortController()
   const stats=await index.scan(state.root,controller.signal,n=>win.webContents.send('stream',n+' entries scanned'))
     if(stats.limited||stats.withheld)throw Error('Incomplete or sensitive index. Check Memory and Quality before isolated testing.')
