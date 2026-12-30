@@ -22,3 +22,4 @@ Phase 31 | Separate short-lived local inference workers for Team operations. Par
 Phase 32 | Added paired task execution and atomic proposal staging. Latest unsigned Windows build in release/phase32/win-unpacked. Existing 0.5.0 installer unchanged.
 OpenCode | Local requests share the project ledger. Exhausted budgets block startup and the relay enforces per-request reservations.
 Worker reliability | Acknowledged worker replies and two-slot queues for two to eight tasks. Repeat with node scripts/worker-stress.mjs after building.
+Select qualified nested declarations and explicit overload groups | Nested Python and TypeScript selections require qualified names. Adjacent overload groups require explicit selection.

@@ -2,6 +2,25 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {selection}=require('./ranges.cjs')
 const {team}=require('./team.cjs')
+test('qualified selections preserve surrounding Zod and node-gyp sources',()=>{
+ const fs=require('node:fs'),path=require('node:path')
+ const root=fs.mkdtempSync(path.resolve('.evidence-selection-'))
+ for(const [file,name,expected,ambiguous] of [
+  ['zod/src/v4/core/util.ts','defineLazyInternal.proto','const proto = Object.getPrototypeOf(inst._zod);','proto'],
+  ['node-gyp/gyp/pylib/gyp/common.py','WriteOnDiff.Writer.close','def close(self):','Writer.close'],
+  ['node-gyp/gyp/pylib/gyp/common.py','GetCompilerPredefines.replace_sep','def replace_sep(s):','replace_sep']
+ ]){
+  const copy=path.join(root,path.basename(file))
+  fs.copyFileSync(path.join('node_modules',file),copy)
+  const source=fs.readFileSync(copy,'utf8')
+  const pick=key=>selection(source,'change '+key,copy)
+  const result=pick(name)
+  assert.ok(result.text.trimStart().startsWith(expected))
+  assert.equal(result.merge(result.text),source)
+  assert.equal(result.merge(result.text.replace(expected,expected+' ')),source.replace(expected,expected+' '))
+  assert.throws(()=>pick(ambiguous),/Name one/)
+ }
+})
 test('large file range preserves surrounding bytes and missing final newline',()=>{
  const prefix='// sample\r\n'.repeat(1000)
  const source=prefix+'old\r\nlast'
@@ -123,4 +142,35 @@ test('qualified JS/TS methods select the requested class and reject overloads',(
  assert.throws(()=>pick('Change First.total and Second.total'),/Multiple/)
  assert.throws(()=>selection(prefix+'class A {\n f(x:string):string;\n f(x:any){ return x }\n}', 'fix A.f','a.ts'),/Multiple/)
  assert.throws(()=>selection(prefix+'class A { f(){return 2} }','fix A.f','a.js'),/shares/)
+})
+test('nested declarations require qualified names and preserve surrounding code',()=>{
+ const prefix='// preserved\n'.repeat(600)
+ const nested='   function compute(){return 1}\n'
+ const source=prefix+'namespace Shop {\n export class Cart {\n  total(){\n'+nested+'   return compute()\n  }\n }\n}\n'
+ const choose=task=>require('./ranges.cjs').selection(source,task,'shop.ts')
+ assert.equal(choose('fix Shop.Cart.total.compute').text,nested)
+ assert.throws(()=>choose('fix compute'),/top-level/)
+ assert.throws(()=>choose('fix Shop.Cart.total and Shop.Cart.total.compute'),/Multiple/)
+ const fn=prefix+'const factory=()=>{\n const value=1\n return value\n}\n'
+ assert.equal(require('./ranges.cjs').selection(fn,'change factory.value','a.js').text,' const value=1\n')
+})
+test('explicit overload groups require adjacent signatures and a single implementation',()=>{
+ const prefix='// retained\n'.repeat(600)
+ const group='function total(x:number):number;\nfunction total(x:string):string;\nfunction total(x:any){return x}\n'
+ const pick=(text,task)=>selection(prefix+text,task,'a.ts')
+ assert.equal(pick(group,'fix total overloads').text,group)
+ assert.throws(()=>pick(group,'fix total'),/Multiple/)
+ assert.throws(()=>pick(group.replace('function total(x:any)','const extra=1;\nfunction total(x:any)'),'fix total overloads'),/Multiple/)
+ assert.throws(()=>pick(group.split('function total(x:any)')[0],'fix total overloads'),/missing/)
+ const methods=group.replaceAll('function ','  ')
+ assert.equal(pick('class A {\n'+methods+'}\n','fix A.total overloads').text,methods)
+ assert.throws(()=>pick('class A {\n'+methods.replace('total','static total')+'}\n','fix A.total overloads'),/Multiple/)
+})
+test('qualified Python names include nested classes and decorated inner functions',()=>{
+ const inner='            @log\n            def cost():\n                return 1\n'
+ const source='# context\n'.repeat(800)+'class Shop:\n    class Cart:\n        def total(self):\n'+inner+'            return cost()\n'
+ const pick=task=>selection(source,task,'cart.py')
+ assert.equal(pick('fix Shop.Cart.total.cost').text,inner)
+ assert.throws(()=>pick('fix cost'),/Name one/)
+ assert.throws(()=>pick('fix Shop.Cart.total.cost and Shop.Cart.total'),/Multiple/)
 })

@@ -17,7 +17,8 @@ function pythonRange(source,task,fallback){
     if(match)throw Error('Multiple declarations match. '+fallback)
     match=item
    }
-   if(!prefix&&node.name==='ClassDefinition')visit(node.getChild('Body'),name+'.')
+   const nested=node.getChild('Body')
+   if(nested)visit(nested,name+'.')
   }
  }
  visit(tree.topNode)

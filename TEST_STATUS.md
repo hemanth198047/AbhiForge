@@ -46,3 +46,4 @@ Phase 31 | Build, eight range tests, two worker tests, three inference tests and
 Phase 32 | Build and six focused tests passed. Ten tests passed with Phase 32 portable build selected, including two saved tasks with local Qwen, restart and approvals, eight-file recovery, worker and scheduling guards, runtime checks and encrypted recovery. Scripted dialogs.
 OpenCode | Four budget tests passed with live local Qwen, concurrent relay requests and a disposable desktop restart. The initial run stalled on exhausted budget before startup preflight was added.
 Worker reliability | Three consecutive concurrent desktop cycles passed with retries off. Six eight-target workflows and 72 delayed replies passed. Three worker and nine scheduler checks passed. Wrapper syntax checked.
+Select qualified nested declarations and explicit overload groups | 12 range tests passed including three selections in disposable Zod and node-gyp copies.
