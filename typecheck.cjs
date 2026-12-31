@@ -1,15 +1,11 @@
-const fs=require('node:fs')
 const path=require('node:path')
 
 // Only bundled standard libraries and filtered editor snapshots are visible.
 function checkTypes(sources,issues,config){
  if(!sources.size)return 0
  const ts=require('ts-checker')
- const lib=path.dirname(require.resolve('ts-checker'))
  const files=new Map(sources)
- for(const name of fs.readdirSync(lib)){
-  if(/^lib\.[a-z0-9.]+\.d\.ts$/.test(name))files.set('/lib/'+name,fs.readFileSync(path.join(lib,name),'utf8'))
- }
+ for(const [name,text] of require('./typescript-libs.cjs').libraries())files.set('/lib/'+name,text)
  const host={
   getCurrentDirectory:()=>'/project',
   getCanonicalFileName:name=>name,

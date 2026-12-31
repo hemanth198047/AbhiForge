@@ -1,14 +1,14 @@
-# Windows 0.7.0 notice review
+﻿# Phase 62 Windows notice review
 
-The phase51 unpacked archive contains 174 dependency manifests. The renderer inventory matched both bundled outputs and found notices for all 12 contributing packages. Runtime inventory includes the Electron and Chromium notice hashes and Playwright's LICENSE, NOTICE and ThirdPartyNotices.txt.
+The archive contains 173 runtime package manifests. The renderer rebuild matches the archived output and identifies 12 contributing packages. The installer includes resources/runtime-notices.txt and resources/renderer-notices.txt. Electron and Chromium notices remain at the application root. The inventory also includes Playwright third-party text.
 
-| Package | Local evidence | Open issue before distribution |
-| --- | --- | --- |
-| @humanfs/types 0.15.0 | Apache-2.0 metadata and README identifier | Confirm the full notice accompanies distribution. |
-| imurmurhash 0.1.4 | MIT grant and copyright in README | Retain the collected README section with the distribution. |
-| natural-compare 1.4.0 | README copyright and MIT link | Verify and include the full applicable text. |
-| opencode-windows-x64 1.19.6 | No license field or notice in the platform package | Verify provenance, binary redistribution terms and embedded dependencies before publication. |
+| Dependency | Evidence and treatment |
+| --- | --- |
+| @humanfs/types 0.15.0 | The package declares Apache-2.0. Its README identifies Apache 2.0 and the manifest credits Nicholas C. Zakas. The runtime bundle includes that attribution and the complete Apache 2.0 license from the same project's @humanfs/core 0.19.2 package. |
+| imurmurhash 0.1.4 | Included the installed README's complete MIT grant, disclaimer and Gary Court and Jens Taylor copyright. |
+| natural-compare 1.4.0 | The package declares MIT. Included the Lauri Rooden copyright line from its README and the standard MIT grant and disclaimer. See [upstream](https://github.com/litejs/natural-compare-lite) and [MIT text](https://opensource.org/license/mit). |
+| opencode-windows-x64 1.19.6 | Excluded from the desktop archive and installer. The npm archive matched the lockfile SHA-512. Its executable matched the SHA-256 below. The archive contained only package.json and bin/opencode.exe. The [tagged source license](https://github.com/anomalyco/opencode/blob/v1.19.6/LICENSE) is MIT. The available package did not document every embedded component. Binary redistribution remains unapproved. |
 
-The reviewed OpenCode executable has SHA-256 `9a735720499bfaed8fc62db6f45123aebff929f33af885038068e8068da51cf5`. A matching hash establishes identity only. The inventory does not grant redistribution rights.
+OpenCode SHA-256 is 9a735720499bfaed8fc62db6f45123aebff929f33af885038068e8068da51cf5. Host OpenCode is an optional, locally provisioned tool. Docker images are built separately and are outside the Windows installer inventory. Do not distribute them based on this review.
 
-Run both inventory scripts against the final release folder after packaging. Review changed hashes, versions and missing notices before any distribution. The generated notice files are local release evidence. They are not embedded automatically by the installer.
+The build hook in scripts/bundle-notices.cjs checks the archive and embeds notices before NSIS packaging. The three supplements are version-specific. An unrecognized package missing a notice stops packaging. The development lockfile inventory still lists OpenCode. It is distinct from the shipped runtime inventory. Automated checks establish notice presence and byte equality. They do not certify legal compliance for every component.

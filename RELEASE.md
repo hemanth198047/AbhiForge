@@ -1,44 +1,50 @@
-﻿# Release validation for Windows x64
+﻿# Windows release verification
 
-## Local artifacts
+## Local package
 
-Run npm.cmd ci and npm.cmd run package -- "-c.directories.output=release/phase52" in a trusted checkout. The default package is unsigned. Check it with .\verify-release.ps1 -LocalBuild -Phase phase52. Do not publish it as a trusted release.
+Use Node 24 and PowerShell in a trusted checkout. Keep the existing 0.5.0 setup, checksum and unpacked application in release. Use a new phase directory for each new package. The current unsigned local build is release/phase62.
 
-## Disposable installer test
+    npm.cmd ci
+    node opencode-path.cjs
+    node docker-tools.cjs
+    npm.cmd run package -- "--config.directories.output=release/phase62"
+    .\release-inventory.ps1 -Phase phase62
+    .\verify-release.ps1 -Phase phase62 -LocalBuild
+    .\test-unsigned.ps1 -Phase phase62
+    .\verify-payload.ps1 -Phase phase62
 
-Keep the 0.5.0 installer in release and the 0.7.0 installer in release/phase52. Run .\prepare-sandbox.ps1. Review the generated smoke.ps1 and .wsb file before opening the configuration on a Windows Sandbox host. The mapped folder contains only the two installers, their checksums and the test script, and is read-only. Networking and clipboard sharing are disabled. The guest checks clean install, startup, upgrade, restart, uninstall and retention of a separate test profile. Confirm the final pass message in the guest before closing it. Do not run the guest script on the host. This does not test migration of an existing production database.
+The OpenCode setup copies a verified development dependency into the current user's local tool directory. It never overwrites an existing executable. Docker setup builds separate local images. Neither setup is required to launch the desktop. The payload check requires 7-Zip in Program Files. Use -Prior for the 0.5.0 build. It compares extracted file names and SHA-256 hashes without executing the installer. See NOTICE_REVIEW.md for the scope of the license inventory.
 
-## Signing and offline updates
+## Regression
 
-Configure a trusted code signing identity using the Windows signing environment. Keep credentials out of the repository and command arguments. Use npm.cmd run package:signed, then .\verify-release.ps1 -SignerSha256 $pin. Obtain the 64-character SHA-256 certificate fingerprint independently of the installer. The expected signing certificate must be identical for setup and the desktop executable. Verify both in an isolated Windows environment before distribution.
+Wait for packaging to exit before launching the application. Use disposable projects with both pinned Ollama models, Docker Desktop and Edge available.
 
-For a later, signed release, use the following command from a trusted checkout to preflight the candidate. The installed application must already be signed. Unsigned development installations cannot use this path.
+    $env:ABHIFORGE_REQUIRE_GPU='1'
+    .\test-packaged.ps1 -Phase phase62 -Docker -Queue -Corpus -Engine -Browser -Migration -Gateway -Extended
 
+Extended tests include a 26,001-source fixture exceeding 1 GiB, live local model tasks and temporary Llama residency changes. Gateway checks read the local catalog and public pricing and decline the test question. For a signed build, supply -SignerSha256 with the independently obtained certificate pin. The per-run JSON contains counts and timings. Archive preflight and desktop acceptance run separately. For portable directory builds use -PortablePhase instead of -Phase.
+
+The migration fixture launches 0.5.0, upgrades and restarts with 0.7.0, then launches 0.5.0 with a copy of the pre-upgrade data. It checks 2,500 checkpoints, SQLite recovery, notes, pending source changes and permissions. Each launch logs connection, window and close times. The fixture stores its profile in the system temp directory and leaves Chromium GPU flags at their defaults. It inspects compositing and the active adapter after rendering. Use a local SSD for TEMP when the project is on a busy external drive. The strict check recognizes NVIDIA, Intel and AMD. For separate software diagnostics remove ABHIFORGE_REQUIRE_GPU and set ABHIFORGE_SOFTWARE_GPU=1. Software rendering cannot satisfy the hardware check.
+
+## Signing and updates
+
+Use a valid Windows code-signing certificate with a private key. Obtain the 64-character SHA-256 certificate fingerprint independently from the issuer or your signing administrator. Keep credentials outside the checkout and command arguments. Preflight the pinned identity before building into a fresh phase.
+
+    .\sign-release.ps1 -SignerSha256 $pin
+    .\sign-release.ps1 -SignerSha256 $pin -Build -Phase phase63
+    .\verify-release.ps1 -Phase phase63 -SignerSha256 $pin
     .\update-windows.ps1 -InstalledExe $app -Installer $setup -SignerSha256 $pin
 
-The command checks Authenticode, timestamp, product identity, installer filename and a strictly newer stable version. To install after a successful check, close the app, back up the full profile and source tree, then repeat with -Install. Confirm the interactive installer and preserve the existing destination. The script checks the installed version afterward. It does not download updates, handle certificate rollover or automatically restore the prior version. Keep the previous trusted installer and profile copy for manual recovery. Signed success and recovery still require isolated testing.
-Run .\test-packaged.ps1 -Phase phase52 from a fresh unsigned local build with Ollama running. Add -Gateway to include the local FreeLLMAPI catalog workflow. Scripted dialogs use disposable projects. The separate local-live.test.cjs residency test is excluded because it unloads a shared model.
+The helper selects a trusted store certificate by fingerprint, requests SHA-256 and an RFC 3161 timestamp and requires both resulting signatures to verify. This project pins electron-builder 26. The update check verifies both signatures, product, version, candidate name and a strictly newer version. It never downloads a candidate. For an approved upgrade, back up the profile and source tree, close AbhiForge and repeat with -Install. Reinstalls, downgrades and certificate changes are rejected. An unsigned local build cannot be used for this signed path.
 
-## Version 0.7.0 verification
+## Disposable Windows Sandbox only
 
-Use Node 24 and PowerShell. Run .\release-inventory.ps1 -Phase phase52 after artifact validation to generate the setup SHA-256 and npm lockfile inventory under release/phase52. The inventory includes development and optional packages, so it does not assert which code is distributed. Review binary and bundled notices separately. The platform-specific opencode-windows-x64 package has no declared license field in the lockfile. Its upstream source metadata is recorded in REUSE_MATRIX.md.
+Run .\prepare-sandbox.ps1 -Phase phase62 on a Windows Sandbox host with both checksum files available. For signed rehearsals specify -PriorPhase and -SignerSha256 as well as the signed candidate phase. Both versions must be signed by the pinned publisher. The guest verifies signatures independently and must already trust the signing chain. No keys are mapped into the guest.
 
-For the Docker coverage set $env:ABHIFORGE_DOCKER='1' before .\test-packaged.ps1 -Phase phase52 -Gateway. See WINDOWS.md for exact required images. This tests network-disabled containers and an approved test-repair sequence. The suite also executes trusted host-side fixtures, including Python unittest when supported. It creates no cloud generations. The NSIS upgrade fixture now requires setup builds 0.5.0 and 0.7.0.
-For an unpacked development build use .\test-packaged.ps1 -PortablePhase phase52. Add -Docker for offline container tests or -Corpus for the local dependency scan. The portable option skips installer validation. Build from stable sources and keep packaged inputs unchanged until packaging finishes. The script checks runtime files and the unpacked OpenCode binary before launching tests.
-The inventory script also writes runtime-inventory.json beside the installer. It lists packaged dependency manifests, root notice filenames, archive and OpenCode hashes. Check missing notices, renderer bundles, Chromium notices and native executables separately before distribution.
+Open each generated WSB in a separate fresh Sandbox. The inputs are mapped read-only with networking and clipboard sharing disabled. Never run smoke.ps1 on the host.
 
-Use -Queue on test-packaged.ps1 to include the live eight-task local queue. The Sandbox fixture now also reinstalls the older version with a separate, hash-checked pre-upgrade profile copy after uninstall. This tests manual rollback startup on a disposable profile when run in the guest.
+- CleanInstall.wsb installs 0.7.0, verifies startup and notices, then checks profile retention after uninstall.
+- AbhiForge.wsb seeds a disposable 0.5.0 profile, upgrades to 0.7.0 and verifies a retained SQLite marker and database integrity. It uninstalls, checks the retained hash and reinstalls 0.5.0 against a verified backup.
+- InterruptedUpgrade.wsb additionally interrupts setup during executable replacement and checks the database hash before retry. Missing the interruption window is inconclusive.
 
-Run .\test-unsigned.ps1 -Phase phase52 to check that unsigned artifacts fail both release and update verification. It never requests installation. Local SHA-256 checks catch accidental changes and cannot prove publisher identity.
-## Disposable profile migration
-
-Keep the unpacked 0.5.0 app under release/win-unpacked and 0.7.0 under release/phase52/win-unpacked. Set ABHIFORGE_MIGRATION=1 for node --test migration.test.cjs. This starts both versions with temporary profiles, carries notes and a pending edit through upgrade and restart, and launches the prior version with a separate pre-upgrade copy. It does not run either installer.
-Release inventory also rebuilds renderer assets in memory, compares each output byte-for-byte with the archived copy, and uses esbuild input metadata to identify contributing npm packages. The output includes renderer-inventory.json, renderer-notices.txt and runtime-notices.txt. The Electron and Chromium notice file hashes appear in runtime-inventory.json. These are review aids. Packages with missing notices and native binaries need separate review before distribution.
-## Regression evidence
-
-Wait for packaging to finish before launching the desktop. From this checkout run the following in PowerShell with the pinned local models and images available.
-
-    .\test-packaged.ps1 -Phase phase52 -Docker -Queue -Corpus -Engine -Browser -Migration
-
-The script verifies the setup and desktop metadata, then compares packaged runtime files. Each regression run creates a uniquely named regression-*.json in the build folder. The report counts passed, failed and skipped top-level tests per file and measures time. It excludes the separate archive preflight and desktop acceptance workflow. It contains no test output, prompts or exception payloads. The migration check requires the prior 0.5.0 unpacked build in release/win-unpacked. The test script restores its environment settings when it exits.
-Run AbhiForge.wsb and InterruptedUpgrade.wsb in separate fresh Sandbox sessions. The second run watches for replacement of the old executable, interrupts the installer, checks the profile database hash and retries setup. A missed interruption window is inconclusive. Never run smoke.ps1 on the host.
+Rollback is a separate recovery procedure using the older verified installer and its pre-upgrade profile copy. It never bypasses normal update version checks. Record guest results before distribution. Local unpacked tests do not substitute for these exercises.

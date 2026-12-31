@@ -4,14 +4,51 @@
 
 - [ ] Run the 0.5.0 to 0.7.0 install, upgrade, uninstall and rollback exercise in a disposable Windows guest, including interrupted installer updates. Profile recovery was tested separately.
 - [ ] Verify a trusted signing identity, timestamped binaries, pinned publisher updates and rollback. Unsigned releases and updates were rejected.
-- [ ] Close the four runtime notice exceptions in NOTICE_REVIEW.md before distributing binaries.
-- [ ] Investigate the Chromium launch stall in the normal GPU migration run. The software-rendered migration rerun passed.
+- [x] Include the three missing package notices and exclude the unreviewed OpenCode binary from the Windows distribution. Review its embedded dependencies before any future redistribution.
+- [x] Investigate Chromium migration stalls and verify hardware acceleration on local temporary profiles across three complete migration runs.
 
 ## Additional coverage
 
-- [ ] FreeLLMAPI stays discovery-only pending verified zero-cost routing and quota enforcement.
-- [ ] Provide isolated Git and OpenCode execution. Docker mode currently blocks host-only commands.
-- [ ] Extend literal direct Gradle modules to nested builds and Maven root validation to offline compilation and tests with approved dependencies.
-- [ ] Extend TypeScript direct dependency declarations to transitive package resolution.
+- [x] Verify and enable the pinned FreeLLMAPI OpenRouter free question route with pricing checks, approval and provider quotas. All other gateway routes remain blocked.
+- [x] Run Git and OpenCode in pinned offline Docker containers. Unsupported commands remain blocked.
+- [x] Run nested Gradle projects and Maven compile/test offline with an approved image cache.
+- [x] Resolve transitive TypeScript declarations in nested and hoisted node_modules layouts.
+- [x] Fix stale explorer/memory labels, align directory exclusions, expand editable source extensions, add Git PATH lookup, SQLite schema versioning/busy_timeout, persistent metadata cache, AGENTS.md/CLAUDE.md loading, bounded content search, structured project memory, Git unstage/branches, manual theme toggle with live Monaco sync, hardware diagnostics, multi-node cycle & security sink checks, and benchmark permission gating (dev build).
+
+## Completed in Phase 63 (unsigned local build)
+
+- [x] Development modes, slash commands, prompt templates and stack detection (`modes.cjs`).
+- [x] 16 routing profiles, task classification, honest 14-provider discovery catalog, recommended local models, conversation compaction and token-savings tracking (`routing.cjs`).
+- [x] Repository intelligence map (API endpoints, DB entities, deps, test mapping) and camelCase-aware local BM25 ranking (`repo-intel.cjs`).
+- [x] Security studio with per-project data-sharing policies, offline OWASP scan and PATH scanner detection/runner (`security.cjs`).
+- [x] SQLite-backed external MCP registry with approval gates (`mcp-registry.cjs`) and global + project `SKILL.md` support.
+- [x] Extended 16-category non-executing benchmark suite (`benchmarks.cjs`).
+- [x] Multi-step checkpoint history, atomic batch rollback, Git stash/pop/conflicts/worktrees/approval-gated push, PATH-detected host test runners (`npm`, `pytest`, `go`, `cargo`, `dotnet`), Projects dashboard, multi-tab Editor, Explorer filter/create/delete/rename, Activity filter, and Diagnostics JSON export.
+- [x] Dedicated documentation deliverables under `docs/` (`USER_MANUAL.md`, `ARCHITECTURE.md`, `SECURITY_MODEL.md`, `TROUBLESHOOTING.md`).
+- [x] Fresh unsigned package built and verified at `release/phase63` (131873519 bytes, `release.test.cjs` packaged checks 2/2, packaged `acceptance.cjs --controls` passed).
+
+## Completed in Phase 64 (unsigned local build)
+
+- [x] Bounded tool-enabled autonomous coding loop (`agent-loop.cjs`) with repeat detection and approval-only staged proposals, plus multi-language `repair()` in `planning.cjs`.
+- [x] Direct provider adapters (`providers.cjs`: OpenAI-compatible, OpenRouter, Groq, Cerebras, NVIDIA, Mistral, Gemini, Anthropic, LM Studio, llama.cpp), circuit breakers, exponential backoff, `ZERO_COST` gating, and DPAPI `safeStorage` credential vault (`credentials.vault`).
+- [x] Dynamic local Ollama model download, user digest pinning, and configurable `num_ctx`/`num_predict` (`inference.cjs`, `resources.tsx`).
+- [x] Local 256-dim vector embeddings index (`embeddings.cjs`), optional Ollama loopback embeddings, multi-language AST/symbol/def/ref extraction (`ast-parser.cjs`), and transparent at-rest SQLite field encryption (`db-crypto.cjs`).
+- [x] Multi-agent DAG task dependency coordinator with automatic role selection (`dag-team.cjs`).
+- [x] Pure-Node PNG pixel-diff visual baselines, loopback static preview server, and optional local Ollama vision critique (`visual-studio.cjs`).
+- [x] Opt-in interactive stdin-enabled PowerShell xterm.js terminal (approval-gated, blocked in Docker isolation).
+- [x] Fresh unsigned package built and verified at `release/phase64` (131886197 bytes, `release.test.cjs` 2/2, packaged `acceptance.cjs --controls` passed).
+
+## Still open / blocked externally
+
+- [x] Non-Ollama packaged regression suite passed on `release/phase64` (`interaction`, `isolation`, `journey`, `migration` with GPU compositing, `browser-check`, `gradle-check`, `free-route` incl. live desktop cancellation, `Docker Git`, `controls`, `checkpoints`, `workstation`, `deep`).
+- [x] Added `.github/workflows/windows-test.yml` for disposable `windows-latest` CI builds, offline tests, unsigned artifact checks, and silent install/uninstall smoke testing.
+- [x] Pruned 696+ stale `.evidence-*` dirs and 17 obsolete `release/*` directories (kept `0.5.0` baseline and `phase64`).
+- [x] Committed working tree locally and tagged `phase-64` (not pushed).
+- [ ] Re-run live-Ollama packaged tests (`automatic`, `discovery`, `Docker OpenCode`, `eight-desktop`, `acceptance --gateway`) once Ollama is restored/running locally.
+- [ ] Push branch/workflow to GitHub to run `.github/workflows/windows-test.yml` (requires explicit push authorization).
+- [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
+- [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
+- [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling.
+- [ ] Independent OpenRouter billing/usage check outside local FreeLLMAPI gateway history.
 
 See PROJECT_STATE.md and TEST_STATUS.md for completed work and test evidence.

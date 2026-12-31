@@ -19,7 +19,6 @@
     "axe-core": "4.14.1",
     "eslint": "10.17.0",
     "ignore": "7.0.18",
-    "opencode-windows-x64": "1.19.6",
     "ts-checker": "npm:typescript@5.9.3",
     "zod": "4.6.7",
     "playwright-core": "1.66.1"
@@ -48,7 +47,8 @@
     "playwright": "1.66.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "opencode-windows-x64": "1.19.6"
   },
   "description": "Local-first engineering workspace",
   "author": "Hemanth Kumar Kaluvagunta",
@@ -72,9 +72,6 @@
       "style.css",
       "WINDOWS.md"
     ],
-    "asarUnpack": [
-      "node_modules/opencode-windows-x64/**"
-    ],
     "extraResources": [
       "WINDOWS.md"
     ],
@@ -91,6 +88,7 @@
       "allowToChangeInstallationDirectory": true,
       "runAfterFinish": false
     },
-    "artifactName": "AbhiForge-${version}-x64-Setup.exe"
+    "artifactName": "AbhiForge-${version}-x64-Setup.exe",
+    "afterPack": "scripts/bundle-notices.cjs"
   }
 }

@@ -1,0 +1,106 @@
+name: Windows Build and Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build-test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      ABHIFORGE_CI_PHASE: phase0
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        shell: pwsh
+        run: npm.cmd ci
+
+      - name: Build TypeScript and renderer bundles
+        shell: pwsh
+        run: npm.cmd run build
+
+      - name: Release version preflight
+        shell: pwsh
+        run: node --test --test-name-pattern="desktop, lockfile" release.test.cjs
+
+      - name: Run offline unit tests
+        shell: pwsh
+        run: |
+          node --test workstation.test.cjs deep.test.cjs controls.test.cjs inference.test.cjs memory.test.cjs ranges.test.cjs free-route.test.cjs opencode-budget.test.cjs skills.test.cjs checkpoints.test.cjs scripts/check-project.test.mjs scripts/browser-check.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test --test-name-pattern="static findings|only current eligible|task and repair|repair stops|multi-language|pair rejects|one failed task|stale sources|eight jobs|unchanged retry|temporary retry|cancellation interrupts|combined retry" quality.test.cjs team.test.cjs planning.test.cjs scheduler.test.cjs
+
+      - name: Package unsigned Windows x64 build
+        shell: pwsh
+        run: npm.cmd run package -- "--config.directories.output=release/$env:ABHIFORGE_CI_PHASE"
+
+      - name: Verify unsigned artifact metadata and rejection checks
+        shell: pwsh
+        run: |
+          .\verify-release.ps1 -Phase $env:ABHIFORGE_CI_PHASE -LocalBuild
+          .\test-unsigned.ps1 -Phase $env:ABHIFORGE_CI_PHASE
+
+      - name: Verify packaged archive and notices
+        shell: pwsh
+        run: |
+          $env:ABHIFORGE_PACKAGED = '1'
+          $env:ABHIFORGE_TEST_RELEASE = "release/$env:ABHIFORGE_CI_PHASE"
+          node --test --test-name-pattern="^packaged " release.test.cjs
+
+      - name: Disposable installer smoke (silent install to runner temp and uninstall)
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $setup = Join-Path "release/$env:ABHIFORGE_CI_PHASE" "AbhiForge-$version-x64-Setup.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "abhiforge-ci-install"
+          $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exited with code $($p.ExitCode)" }
+          $exe = Join-Path $installDir "AbhiForge.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Installed executable missing at $exe" }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "resources\runtime-notices.txt"))) { throw "Runtime notices missing" }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir "resources\renderer-notices.txt"))) { throw "Renderer notices missing" }
+          $uninst = Join-Path $installDir "Uninstall AbhiForge.exe"
+          if (-not (Test-Path -LiteralPath $uninst)) { throw "Uninstaller missing" }
+          $u = Start-Process -FilePath $uninst -ArgumentList "/S", "_?=$installDir" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Uninstaller exited with code $($u.ExitCode)" }
+          if (Test-Path -LiteralPath $exe) { throw "Installed executable still present after uninstall" }
+
+      - name: Upload release inventories and notices
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-ci-inventories
+          path: |
+            release/${{ env.ABHIFORGE_CI_PHASE }}/latest.yml
+            release/${{ env.ABHIFORGE_CI_PHASE }}/runtime-inventory.json
+            release/${{ env.ABHIFORGE_CI_PHASE }}/renderer-inventory.json
+            release/${{ env.ABHIFORGE_CI_PHASE }}/runtime-notices.txt
+            release/${{ env.ABHIFORGE_CI_PHASE }}/renderer-notices.txt
+          if-no-files-found: warn
+
+      - name: Document test limitations
+        if: always()
+        shell: pwsh
+        run: |
+          @"
+          ### GitHub-hosted Windows test limitations
+          - Binaries are **unsigned** (`signExecutable: false`); no code-signing certificate or trusted update verification ran.
+          - No Windows security protections were bypassed.
+          - Live Ollama inference, Docker Desktop Linux isolation, FreeLLMAPI gateway, and Windows Sandbox guest rollback/interrupted-upgrade scenarios are not available on `windows-latest` and remain local-only checks.
+          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

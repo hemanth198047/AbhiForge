@@ -1,15 +1,17 @@
 const path=require('node:path')
 const {execFile}=require('node:child_process')
 const levels=['Read only','Workspace edit','Approved commands','Restricted autonomous']
-const actions=['diagnostics','backup','recover','benchmark','team','projectTypes','quality','preview','journey','interactive','related','skill','mcp','plan','repair','index','notes','resources','isolation','budget','route','load','unload','git','stage','commit','open','read','folder','select','generate','discard','review','apply','restore','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const actions=['agentLoop','dagRun','providerSave','providerRemove','providerProbe','providerAsk','pullModel','pinModel','modelLimits','embedSync','embedSearch','astSymbols','findDef','findRefs','encryptDb','visualSave','visualCompare','previewServer','previewStop','visionCritique','shellStart','shellStop','freeCheck','freeAsk','diagnostics','exportDiagnostics','projects','backup','recover','benchmark','extendedBenchmark','team','projectTypes','quality','preview','journey','interactive','related','localRank','repoMap','compact','securityScan','externalScan','dataPolicy','skill','mcp','mcpRegistry','plan','repair','index','notes','memoryMeta','resources','isolation','budget','route','load','unload','git','stage','unstage','branch','stash','stashPop','push','commit','open','openRecent','read','fileCreate','fileDelete','fileRename','folder','select','mode','generate','discard','review','apply','restore','batchRollback','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const {findGit}=require('./git-bin.cjs')
+const gitExe=findGit()
 const commands=new Map([
  ['node --version',[process.execPath,['--version']]],
  ['node --test',[process.execPath,['--test']]],
- ...['status','diff'].map(name=>['git '+(name==='status'?'status':'diff --stat'),[
-  path.join(process.env.ProgramFiles,'Git','cmd','git.exe'),
+ ...(gitExe?['status','diff'].map(name=>['git '+(name==='status'?'status':'diff --stat'),[
+  gitExe,
   ['--no-pager','--no-optional-locks','-c','core.fsmonitor=false',name,
    ...(name==='status'?['--short','--branch','--ignore-submodules=all']:['--stat','--no-ext-diff','--no-textconv','--ignore-submodules=all'])]
- ]])
+ ]]):[])
 ])
 const python=process.env.LOCALAPPDATA&&['315','314','313','312','311'].flatMap(v=>[
  path.join(process.env.LOCALAPPDATA,'Python','pythoncore-3.'+v.slice(1)+'-64','python.exe'),
@@ -21,12 +23,31 @@ if(javaHome&&path.isAbsolute(javaHome)){
  const java=path.join(javaHome,'bin','java.exe')
  if(require('node:fs').existsSync(java))commands.set('java -ea Test.java',[java,['-ea','Test.java']])
 }
+// Optional host test runners discovered strictly on PATH (fixed argv, no shell).
+const pathDirs=(process.env.PATH||'').split(path.delimiter).filter(Boolean)
+function onPath(names){
+ for(const dir of pathDirs)for(const name of names){
+  const full=path.join(dir,name)
+  try{if(require('node:fs').lstatSync(full).isFile())return full}catch{}
+ }
+ return null
+}
+const npmBin=onPath(['npm.cmd','npm'])
+if(npmBin)commands.set('npm test',[npmBin,['test']])
+const pytestBin=onPath(['pytest.exe','pytest'])
+if(pytestBin)commands.set('pytest',[pytestBin,['-q']])
+const goBin=onPath(['go.exe','go'])
+if(goBin)commands.set('go test ./...',[goBin,['test','./...']])
+const cargoBin=onPath(['cargo.exe','cargo'])
+if(cargoBin)commands.set('cargo test',[cargoBin,['test']])
+const dotnetBin=onPath(['dotnet.exe','dotnet'])
+if(dotnetBin)commands.set('dotnet test',[dotnetBin,['test','--no-restore']])
 function allowed(permission,action){
  const level=levels.indexOf(permission)
  if(!actions.includes(action))return false
- if(['apply','restore','manual'].includes(action))return level>=1
- if(['journey','interactive','isolation','load','unload','git','stage','commit','terminal','test'].includes(action))return level>=2
- if(action==='propose'||action==='team'||action==='repair')return level===3
+ if(['apply','restore','batchRollback','manual','fileCreate','fileDelete','fileRename'].includes(action))return level>=1
+ if(['journey','interactive','isolation','load','unload','pullModel','pinModel','benchmark','extendedBenchmark','git','stage','unstage','branch','stash','stashPop','push','commit','externalScan','previewServer','shellStart','terminal','test'].includes(action))return level>=2
+ if(['propose','team','repair','agentLoop','dagRun'].includes(action))return level===3
  return true
 }
 function audit(db){

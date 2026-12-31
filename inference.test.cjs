@@ -51,3 +51,9 @@ test('bounded retry and cancellation with injected first route failure',async()=
  await assert.rejects(stats.run('demo',models,abort.signal,()=>assert.fail()),/abort/i)
  db.close()
 })
+test('hardware diagnostics return valid host metrics without failing',async()=>{
+ const info=await require('./inference.cjs').hardware()
+ assert.ok(info.totalRamMiB>0)
+ assert.ok(info.cpuCount>=1)
+ assert.equal(typeof info.recommendation,'string')
+})

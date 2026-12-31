@@ -2,7 +2,8 @@ const {test}=require('node:test'),assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const {DatabaseSync}=require('node:sqlite')
 test('scan over 25k sources totaling over one GiB',{skip:process.env.ABHIFORGE_LARGE!=='1'},async()=>{
- const root=fs.mkdtempSync(path.resolve('.evidence-large-'))
+ const parent=fs.realpathSync.native(require('node:os').tmpdir())
+ const root=fs.mkdtempSync(path.join(parent,'abhiforge-large-'))
  const db=new DatabaseSync(path.join(root,'.inventory.sqlite'))
  try{
   const chunk='sample project documentation\n'.repeat(9000)
@@ -21,6 +22,6 @@ test('scan over 25k sources totaling over one GiB',{skip:process.env.ABHIFORGE_L
   assert.equal((await index.scan(root)).changed,0)
  }finally{
   db.close()
-  if(path.dirname(root)===process.cwd()&&path.basename(root).startsWith('.evidence-large-'))fs.rmSync(root,{recursive:true,force:true})
+  if(path.dirname(root)===parent&&path.basename(root).startsWith('abhiforge-large-')&&fs.realpathSync.native(root)===root)fs.rmSync(root,{recursive:true,force:true})
  }
 })

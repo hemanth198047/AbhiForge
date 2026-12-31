@@ -19,16 +19,17 @@ function outline(file,source){
  }else for(const m of source.matchAll(/\b(?:def|fn|class|func|interface|struct|function|enum)\s+(\w+)/g))names.add(m[1])
  return [...names].join(' ').slice(0,600)
 }
-function memory(db,read,directory,signature){
- db.exec('CREATE TABLE IF NOT EXISTS inventory(root TEXT,file TEXT,stamp TEXT,outline TEXT,bytes INTEGER,PRIMARY KEY(root,file)); CREATE TABLE IF NOT EXISTS notes(root TEXT PRIMARY KEY,text TEXT)')
+function memory(db,read,directory,signature,cipher){
+ db.exec('CREATE TABLE IF NOT EXISTS inventory(root TEXT,file TEXT,stamp TEXT,outline TEXT,bytes INTEGER,PRIMARY KEY(root,file)); CREATE TABLE IF NOT EXISTS notes(root TEXT PRIMARY KEY,text TEXT); CREATE TABLE IF NOT EXISTS project_meta(root TEXT PRIMARY KEY,data TEXT)')
  db.exec('CREATE TABLE IF NOT EXISTS responses(key TEXT PRIMARY KEY,value TEXT,created INTEGER)')
  const all=db.prepare('SELECT file,stamp,outline,bytes FROM inventory WHERE root=? ORDER BY file')
  db.exec('CREATE TEMP TABLE IF NOT EXISTS scanned(file TEXT PRIMARY KEY,stamp TEXT,outline TEXT,bytes INTEGER)')
- db.exec('CREATE TEMP TABLE IF NOT EXISTS metadata(root TEXT,file TEXT,signature TEXT,PRIMARY KEY(root,file)); CREATE TEMP TABLE IF NOT EXISTS pendingMetadata(file TEXT PRIMARY KEY,signature TEXT)')
+ db.exec('CREATE TABLE IF NOT EXISTS metadata(root TEXT,file TEXT,signature TEXT,PRIMARY KEY(root,file)); CREATE TEMP TABLE IF NOT EXISTS pendingMetadata(file TEXT PRIMARY KEY,signature TEXT)')
  const prior=db.prepare('SELECT i.stamp,i.outline,i.bytes,m.signature FROM inventory i LEFT JOIN metadata m USING(root,file) WHERE i.root=? AND i.file=?')
  const saveMetadata=db.prepare('INSERT INTO pendingMetadata VALUES(?,?)')
  const put=db.prepare('INSERT INTO scanned VALUES(?,?,?,?)')
- const note=root=>db.prepare('SELECT text FROM notes WHERE root=?').get(root)?.text||''
+ const dec=v=>{try{return cipher?cipher.decrypt(v):v}catch{return ''}}
+ const note=root=>dec(db.prepare('SELECT text FROM notes WHERE root=?').get(root)?.text||'')
  const rows=root=>all.all(root)
  const iterate=root=>all.iterate(root)
  function* paths(root){
@@ -47,6 +48,28 @@ function memory(db,read,directory,signature){
  }
  function skillRows(root){
   return db.prepare("SELECT file FROM inventory WHERE root=? AND (file='SKILL.md' OR file GLOB '*/SKILL.md') ORDER BY file LIMIT 50").all(root)
+ }
+ const metaKeys=['objectives','stack','architecture','standards','apiContracts','knownDefects','techDebt','deploymentStatus']
+ function getMeta(root){
+  if(!root)return {}
+  const row=db.prepare('SELECT data FROM project_meta WHERE root=?').get(root)
+  if(!row?.data)return {}
+  try{
+   const parsed=JSON.parse(dec(row.data))
+   return Object.fromEntries(metaKeys.filter(k=>typeof parsed[k]==='string'&&parsed[k]).map(k=>[k,parsed[k]]))
+  }catch{return {}}
+ }
+ function setMeta(root,input){
+  const data=typeof input==='string'?JSON.parse(input):input
+  if(!data||typeof data!=='object')throw Error('Invalid project memory')
+  const clean={}
+  for(const key of metaKeys){
+   if(data[key]===undefined||data[key]==='')continue
+   if(typeof data[key]!=='string'||data[key].length>400||risky(data[key]))throw Error('Keep '+key+' under 400 characters without credentials')
+   clean[key]=data[key].trim()
+  }
+  db.prepare('INSERT OR REPLACE INTO project_meta VALUES(?,?)').run(root,JSON.stringify(clean))
+  return clean
  }
  function remember(root,value){
   if(typeof value!=='string'||value.length>2000||risky(value))throw Error('Use short notes without credentials')
@@ -132,8 +155,48 @@ function memory(db,read,directory,signature){
    }
   }
   const selected=picked.filter(row=>{try{return hash(read(root,row.file))===row.stamp}catch{return false}})
-  const text=[note(root).slice(0,500),...selected.map(r=>r.file+' '+r.outline)].filter(Boolean).join('\n').slice(0,1200)
+  const structured=getMeta(root)
+  const metaSummary=['objectives','stack','standards'].filter(k=>structured[k]).map(k=>k+': '+structured[k].slice(0,140)).join('\n')
+  const text=[metaSummary,note(root).slice(0,500),...selected.map(r=>r.file+' '+r.outline)].filter(Boolean).join('\n').slice(0,1200)
   return {text,files:selected.map(r=>r.file),excludedBytes}
+ }
+ function instructions(root){
+  if(!read)return {files:[],text:''}
+  const files=[],parts=[]
+  for(const name of ['AGENTS.md','CLAUDE.md']){
+   try{
+    const text=read(root,name)
+    if(text&&text.trim()&&!risky(text)){
+     files.push(name)
+     parts.push(name+':\n'+text.trim().slice(0,600))
+    }
+   }catch{}
+  }
+  return {files,text:parts.join('\n\n').slice(0,1200)}
+ }
+ async function contentSearch(root,query,signal){
+  if(typeof query!=='string'||!query.trim()||query.length>200)throw Error('Search text must be 1 to 200 characters')
+  if(risky(query))throw Error('Search text contains a possible credential')
+  const needle=query.toLowerCase()
+  const results=[]
+  let scanned=0
+  for(const row of all.iterate(root)){
+   signal?.throwIfAborted()
+   if(++scanned%50===0)await new Promise(resolve=>setImmediate(resolve))
+   if(row.bytes>262144)continue
+   let source
+   try{source=read(root,row.file)}catch{continue}
+   if(risky(source))continue
+   const lines=source.split(/\r?\n/)
+   for(let i=0;i<lines.length;i++){
+    if(lines[i].toLowerCase().includes(needle)){
+     results.push({file:row.file,line:i+1,snippet:lines[i].trim().slice(0,180)})
+     if(results.length>=100)return {matches:results,scanned,capped:true}
+     break
+    }
+   }
+  }
+  return {matches:results,scanned,capped:false}
  }
  async function cached(root,model,prompt,signal,generate){
   const key=hash(JSON.stringify(['direct-v1',root,model,prompt]))
@@ -146,6 +209,6 @@ function memory(db,read,directory,signature){
   }
   return result
  }
- return {cached,scan,rows,iterate,paths,snapshot,search,skillRows,first:root=>first.all(root,300),remember,note,context}
+ return {cached,scan,rows,iterate,paths,snapshot,search,contentSearch,instructions,getMeta,setMeta,skillRows,first:root=>first.all(root,300),remember,note,context}
 }
 module.exports={memory,risky,outline}

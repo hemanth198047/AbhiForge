@@ -21,6 +21,8 @@ function inspect(files,read){
    parsed++
    try{
     require('@babel/parser').parse(source,{sourceType:'unambiguous',plugins:[...(ext!=='jsx'?['typescript']:[]),...(ext!=='ts'?['jsx']:[])]})
+    const tsImports=[...source.matchAll(/(?:from\s+|require\(\s*|import\s*)['"](\.[^'"]+)['"]/g)]
+    graph.set(file,tsImports.map(m=>path.posix.join(path.posix.dirname(file),m[1])))
     if(ext!=='jsx'){
      const size=Buffer.byteLength(source)
      if(sources.size>=100||bytes+size>1024*1024)skipped++
@@ -42,13 +44,48 @@ function inspect(files,read){
   for(const err of errors.slice(0,20))issues.push({file,line:err.line,rule:err.ruleId||'Check syntax'})
   const imports=[...source.matchAll(/(?:from\s+|require\(\s*|import\s*)['"](\.[^'"]+)['"]/g)]
   graph.set(file,imports.map(m=>path.posix.join(path.posix.dirname(file),m[1])))
- }
- for(const [file,imports] of graph){
-  for(const target of imports){
-   const match=graph.has(target)?target:target+'.js'
-   if(file<match&&graph.get(match)?.some(t=>t===file||t+'.js'===file))issues.push({file,rule:'Circular import with '+match})
+  const securityRules=[
+   [/\b(?:innerHTML|outerHTML)\s*=|dangerouslySetInnerHTML|document\.write\s*\(/,'Security: unsafe HTML injection sink'],
+   [/rejectUnauthorized\s*:\s*false/,'Security: TLS certificate verification disabled'],
+   [/\bexec\s*\(\s*`[^`]*\$\{/,'Security: interpolated shell command in exec()'],
+   [/\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^'"`\n]{0,80}\$\{/i,'Security: possible SQL interpolation']
+  ]
+  const lines=source.split(/\r?\n/)
+  for(let idx=0;idx<lines.length;idx++){
+   for(const [pattern,rule] of securityRules){
+    if(pattern.test(lines[idx]))issues.push({file,line:idx+1,rule})
+   }
   }
  }
+ // Resolve relative import targets across JS/TS extensions for multi-node cycle detection.
+ const resolveTarget=target=>{
+  for(const ext of ['','.js','.cjs','.mjs','.ts','.tsx','.jsx','/index.js','/index.ts']){
+   if(graph.has(target+ext))return target+ext
+  }
+  return null
+ }
+ const seenCycles=new Set(),visiting=new Set(),visited=new Set(),stack=[]
+ function walkCycle(node){
+  if(visited.has(node))return
+  visiting.add(node)
+  stack.push(node)
+  for(const raw of graph.get(node)||[]){
+   const next=resolveTarget(raw)
+   if(!next)continue
+   if(visiting.has(next)){
+    const cycle=stack.slice(stack.indexOf(next))
+    const key=[...cycle].sort().join('->')
+    if(!seenCycles.has(key)){
+     seenCycles.add(key)
+     issues.push({file:cycle[0],rule:'Circular import with '+(cycle.length===2?cycle[1]:cycle.join(' → ')+' → '+cycle[0])})
+    }
+   }else if(!visited.has(next))walkCycle(next)
+  }
+  stack.pop()
+  visiting.delete(node)
+  visited.add(node)
+ }
+ for(const file of graph.keys())walkCycle(file)
  const checked=require("./typecheck.cjs")(sources,issues,config)
  return {checked,skipped,types,tests,linted,parsed,issues:issues.slice(0,200),count:issues.length}
 }

@@ -55,3 +55,32 @@ test('desktop project check cancels and reruns with inherited settings in read-o
   require('node:assert/strict').equal(fs.existsSync(path.join(root,'example.js')),false)
  }finally{await app.close()}
 })
+test('desktop resolves nested transitive declarations before hoisted packages',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ function write(file,text){
+  const target=path.join(root,file)
+  fs.mkdirSync(path.dirname(target),{recursive:true})
+  fs.writeFileSync(target,text)
+ }
+ write('tsconfig.json','{"compilerOptions":{"skipLibCheck":true,"module":"ESNext","moduleResolution":"bundler"}}')
+ write('package.json','{"dependencies":{"outer":"1"}}')
+ write('main.ts','import {x} from "outer"; const value:number=x')
+ write('node_modules/outer/package.json','{"dependencies":{"inner":"1"}}')
+ write('node_modules/outer/index.d.ts','export {x} from "inner"')
+ write('node_modules/inner/index.d.ts','export const x:number')
+ write('node_modules/outer/node_modules/inner/index.d.ts','export const x:string')
+ const app=await require('./launch-test.cjs').launch(root)
+ try{
+  await app.evaluate(({dialog},root)=>{dialog.showOpenDialog=async()=>({filePaths:[root]})},root)
+  const page=await app.firstWindow()
+  page.setDefaultTimeout(45000)
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Open project')
+  await click('Quality')
+  await click('Check TypeScript project')
+  await page.getByText('TS2322',{exact:true}).waitFor()
+  write('node_modules/outer/node_modules/inner/index.d.ts','export const x:number')
+  await click('Check TypeScript project')
+  await page.getByText(/Files checked .* Diagnostics 0/).waitFor()
+ }finally{await app.close()}
+})

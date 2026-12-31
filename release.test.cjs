@@ -19,18 +19,18 @@ test('packaged runtime matches the current build',{skip:process.env.ABHIFORGE_PA
  const metadata=JSON.parse(asar.extractFile(archive,'package.json').toString())
  assert.equal(metadata.version,require('./package.json').version)
 })
-test('packaged OpenCode matches installed platform package',{skip:process.env.ABHIFORGE_PACKAGED!=='1'},async()=>{
- const {createHash}=require('node:crypto')
- async function digest(file){
-  const hash=createHash('sha256')
-  for await(const chunk of fs.createReadStream(file))hash.update(chunk)
-  return hash.digest('hex')
+test('packaged notices match inventory and OpenCode stays external',{skip:process.env.ABHIFORGE_PACKAGED!=='1'},()=>{
+ const root=path.resolve(process.env.ABHIFORGE_TEST_RELEASE||'release')
+ const resources=path.join(root,'win-unpacked','resources')
+ for(const name of ['renderer','runtime']){
+  const file=name+'-notices.txt'
+  assert.deepEqual(fs.readFileSync(path.join(resources,file)),fs.readFileSync(path.join(root,file)))
+  const report=JSON.parse(fs.readFileSync(path.join(root,name+'-inventory.json')))
+  assert.equal(report.packages.filter(p=>p.reviewRequired).length,0)
  }
- const binary=path.join('node_modules','opencode-windows-x64','bin','opencode.exe')
- const resources=path.resolve(process.env.ABHIFORGE_TEST_RELEASE||'release','win-unpacked','resources')
- const installed=require('./node_modules/opencode-windows-x64/package.json')
- assert.equal(installed.version,require('./package-lock.json').packages['node_modules/opencode-windows-x64'].version)
- assert.equal(await digest(path.join(resources,'app.asar.unpacked',binary)),await digest(binary))
+ const entries=require('@electron/asar').listPackage(path.join(resources,'app.asar'))
+ assert.ok(!entries.some(file=>file.includes('opencode-windows-x64')))
+ assert.ok(!fs.existsSync(path.join(resources,'app.asar.unpacked','node_modules','opencode-windows-x64','bin','opencode.exe')))
 })
 test('encrypted backup, safety copy, permission reset and unchanged files',async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))

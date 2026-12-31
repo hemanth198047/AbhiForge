@@ -4,8 +4,8 @@ import {createRoot} from 'react-dom/client'
 import {Editor,ConsolePanel,type Output} from './panels'
 import {Root as Label} from '@radix-ui/react-label'
 import {diffLines} from 'diff'
-type State=Resources & {journey?:{width:number,passed:boolean,steps?:number,failedStep?:number,blocked:number,errors:number,overflow?:boolean}[],projectTypes?:{checked:number,projects:number,withheld:number,count:number,diagnostics:{file:string,line?:number,code:string}[]},isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
-declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
+type State=Resources & {shellActive?:boolean,previewUrl?:string|null,embedResults?:{sync?:{total:number,updated:number,engine:string},matches:{file:string,score:number}[]},astResults?:{symbols:{name:string,kind:string,line:number}[],defs:{file:string,name:string,kind:string,line:number}[],refs:{file:string,line:number,text:string}[]},agentResult?:{status:string,summary?:string,reason?:string,steps:number,proposals:string[]},dagResult?:{order:string[],completed:{id:string}[],failed:{id:string,error:string}[]},visualResult?:{results?:{width:number,saved?:boolean,passed?:boolean,diffPercent?:number,baselineMissing?:boolean}[],critique?:{model:string,critique:string}},encryptionCount?:number,mode?:string,modes?:{id:string,label:string,writes:boolean}[],templates?:{id:string,name:string,mode:string,text:string}[],dataPolicy?:string,dataPolicies?:string[],recentProjects?:{root:string,name:string}[],projects?:{root:string,name:string,permission:string,mode:string,policy:string,isolated:boolean,tasks:{planned:number,active:number,done:number},pending:number,attempts:number,tokens:number,lastAt:number|null,lastAction:string|null}[],exportedDiagnostics?:string,securityReport?:{scanned:number,withheld:number,skipped:number,total:number,summary:{high:number,medium:number,low:number},findings:{file:string,line:number,id:string,severity:string,message:string}[]},scanners?:{id:string,name:string,available:boolean,purpose:string}[],externalScan?:{ok:boolean,id:string,code?:string,output:string},extendedBenchmark?:{at:number,suite:string,reports:{model:string,score:number,total:number,passRate:number,ms:number,tokens:number,checks:{name:string,pass:boolean,tokens:number}[]}[]},checkpointHistory?:{id:number,file:string,head:string|null,created:number,restored:number|null,batch:string|null}[],journey?:{width:number,passed:boolean,steps?:number,failedStep?:number,blocked:number,errors:number,overflow?:boolean}[],projectTypes?:{checked:number,projects:number,withheld:number,count:number,diagnostics:{file:string,line?:number,code:string}[]},isolated?:boolean,tasks?:{id:string,task:string,role:string,files:string[],status:string}[],diagnostics?:{backups:string[],version:string,packaged:boolean,ram:number,rss:number,sqlite:string,platform:string,uptime:number},roles?:string[],benchmarks?:{model:string,ms:number,score:number,checks:{name:string,pass:boolean,tokens:number}[]}[],recommendation?:string,benchmarked?:number,quality?:{types:Record<string,number>,withheld:number,tests:number,checked:number,skipped:number,linted:number,parsed:number,count:number,issues:{file:string,rule:string,line?:number}[]},views?:{checks:{name:string,pass:boolean}[],width:number,overflow:boolean,image:string,violations:{help:string,count:number}[]}[],notes?:string,cachedTokens?:number,context?:string[],excludedBytes?:number,memoryView?:{reused?:boolean,reusedFiles:number,total:number,bytes:number,report?:string,stack?:string[],meta?:Record<string,string>,localMatches?:{file:string,outline:string,score:number}[],repoMap?:{inspected:number,skipped:number,endpointCount:number,endpoints:{file:string,method:string,route:string}[],entityCount:number,entities:{file:string,name:string}[],dependencyFiles:number,testsCount:number,unpairedSources:string[]},mcp?:{builtIn:{id:string,name:string,description:string}[],external:{id:string,name:string,command:string,args:string[],description:string,enabled:boolean,approved:boolean}[]},skills:{name?:string,description?:string,body?:string,enabled?:boolean,invalid?:boolean,global?:boolean,file:string,stamp?:string}[],related?:{query:string,matches:string[],searched:number},files:{file:string,outline:string}[],changed:number,removed:number,ms:number,limited:boolean},pending?:string[],git?:{status:string,changes:string,staged:string,log:string,branch?:string,branches?:string[],conflicts?:string[],worktrees?:string[],stashes?:string[]},permission?:string,levels?:string[],terminal?:Output,commands?:string[],audit?:{id:number,at:number,action:string,outcome:string}[],folder?:string,folders?:string[],checkpoint?:{id:number,head:string|null,original:string,replacement:string,batch?:string|null},root?:string,files:string[],file?:string,before?:string,after?:string,models?:string[],model?:string,status?:string,tokens?:number,messages:{role:string,text:string}[]}
+declare const forge:{search:(root:string,query:string)=>Promise<{file:string,outline:string}[]>,searchContent:(root:string,query:string)=>Promise<{matches:{file:string,line:number,snippet:string}[],scanned:number,capped:boolean}>,run:(a:string,v?:number|string|{prompt:string,model:string})=>Promise<State>,stream:(fn:(s:string)=>void)=>void}
 function reviewDiff(before:string,after:string){
  if(before.length+after.length<500000){
   const diff=diffLines(before,after,{timeout:250,maxEditLength:4000})
@@ -30,6 +30,23 @@ function App(){
  const [panel,pick]=useState('Chat'),[dirty,mark]=useState(false)
  const [task,assign]=useState(''),[role,choose]=useState('Backend engineer'),[targets,target]=useState('')
  const [matches,setMatches]=useState<{file:string,outline:string}[]>([])
+ const [contentHits,setContentHits]=useState<{matches:{file:string,line:number,snippet:string}[],scanned:number,capped:boolean}|null>(null)
+ const [meta,setMeta]=useState<Record<string,string>>({})
+ const [branchName,setBranchName]=useState('')
+ const [fileFilter,setFileFilter]=useState('')
+ const [newFile,setNewFile]=useState('')
+ const [openTabs,setOpenTabs]=useState<string[]>([])
+ const [auditFilter,setAuditFilter]=useState('')
+ const [mcpName,setMcpName]=useState('')
+ const [mcpCmd,setMcpCmd]=useState('')
+ const [mcpArgs,setMcpArgs]=useState('')
+ const [mcpDesc,setMcpDesc]=useState('')
+ const [theme,setTheme]=useState<string>(()=>{try{return localStorage.getItem('abhiforge.theme')||'system'}catch{return 'system'}})
+ useEffect(()=>{
+  if(theme==='system')document.documentElement.removeAttribute('data-theme')
+  else document.documentElement.setAttribute('data-theme',theme)
+  try{localStorage.setItem('abhiforge.theme',theme)}catch{}
+ },[theme])
  const [notes,note]=useState(''),[query,search]=useState('')
  useEffect(()=>{
   setMatches([])
@@ -56,8 +73,9 @@ function App(){
  wait(a);warn('');show('')
  try{const next=await forge.run(a,v);set(next)
  if(['plan','open','team'].includes(a))queue([])
- if(a==='index'||a==='notes')note(next.notes||'')
- if(a==='open'){setJourneySpec('');search('');target('');assign('')}
+ if(a==='index'||a==='notes'||a==='memoryMeta'){note(next.notes||'');setMeta(next.memoryView?.meta||{})}
+ if(a==='open'||a==='openRecent'){setJourneySpec('');search('');setContentHits(null);setBranchName('');setOpenTabs([]);setFileFilter('');target('');assign('')}
+ if(a==='read'&&next.file)setOpenTabs(tabs=>tabs.includes(next.file!)?tabs:[...tabs.slice(-7),next.file!])
  if(['repair','team','manual','read','open','propose','review','test'].includes(a)){mark(false);pick('Chat')}
  if(a==='propose')edit('')
  if((a==='generate'&&next.status==='Review required')||a==='open')edit('')}
@@ -68,36 +86,42 @@ function App(){
  useEffect(()=>{end.current?.scrollIntoView()},[output,s.messages.length])
  const [page,setPage]=useState(0)
  useEffect(()=>setPage(0),[s.root,s.folder])
- const folders=s.folders||[],count=folders.length+s.files.length
+ const folders=(s.folders||[]).filter(f=>!fileFilter||f.toLowerCase().includes(fileFilter.toLowerCase()))
+ const visibleFiles=s.files.filter(f=>!fileFilter||f.toLowerCase().includes(fileFilter.toLowerCase()))
+ const count=folders.length+visibleFiles.length
  const start=Math.min(page,Math.max(0,Math.ceil(count/100)-1))*100
  return <main>
  <aside><h1><span>AF</span> AbhiForge</h1>
  <button disabled={!!busy} onClick={()=>run('open')}>Open project</button>
  <h2>Project files</h2>
- <small>UTF-8 · up to 256 KiB</small>
+ <small>UTF-8 · up to 4 MiB</small>
+ {s.root&&<input aria-label="Filter project files" placeholder="Filter files" value={fileFilter} onChange={e=>setFileFilter(e.target.value)}/>}
  {!!s.pending?.length&&<details><summary>Pending edits ({s.pending.length})</summary>{s.pending.map(f=><button key={f} disabled={!!busy} onClick={()=>run('read',f)}>{f}</button>)}</details>}
  <nav aria-label="Project explorer">
  {s.folder&&<button disabled={!!busy} onClick={()=>run('folder',s.folder!.split('/').slice(0,-1).join('/'))}>↑ {s.folder}</button>}
  {count>100&&<div><button disabled={!start} onClick={()=>setPage(start/100-1)}>Previous files</button>{start+1}-{Math.min(count,start+100)} of {count}<button disabled={start+100>=count} onClick={()=>setPage(start/100+1)}>Next files</button></div>}
  {folders.slice(start,start+100).map(f=><button key={f} disabled={!!busy} onClick={()=>run('folder',relative(f))}>{f}/</button>)}
- {s.files.slice(Math.max(0,start-folders.length),Math.max(0,start+100-folders.length)).map(f=><button key={f} aria-pressed={s.file===relative(f)} disabled={!!busy} onClick={()=>run('read',relative(f))}>{f}</button>)}</nav>
- <footer><b>Zero cost · Local only</b><div className="gateway">FreeLLMAPI · {s.gateway?.status}
- {s.gateway?.total!==undefined&&<div>{s.gateway.available} of {s.gateway.total} available<br/>Cloud inference disabled</div>}
+ {visibleFiles.slice(Math.max(0,start-folders.length),Math.max(0,start+100-folders.length)).map(f=><button key={f} aria-pressed={s.file===relative(f)} disabled={!!busy} onClick={()=>run('read',relative(f))}>{f}</button>)}</nav>
+ {s.root&&level>=1&&<div><input aria-label="New file path" placeholder="New file (e.g. src/app.ts)" value={newFile} onChange={e=>setNewFile(e.target.value)}/><button disabled={!!busy||!newFile.trim()} onClick={()=>{const p=newFile.trim();setNewFile('');run('fileCreate',JSON.stringify({file:p}))}}>Create file</button></div>}
+ <footer><b>Zero cost · Local coding</b><div className="gateway">FreeLLMAPI · {s.gateway?.status}
+ {s.gateway?.total!==undefined&&<div>{s.gateway.available} of {s.gateway.total} available<br/>Cloud questions require approval</div>}
  <button disabled={!!busy} onClick={()=>run(s.gateway?.enabled?'disconnect':'connect')}>{s.gateway?.enabled?'Disconnect':'Connect FreeLLMAPI'}</button></div>
- <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button></footer></aside>
+ <button disabled={!!busy} onClick={()=>run('refresh')}>Refresh connections</button>
+ <select aria-label="Theme" value={theme} onChange={e=>setTheme(e.target.value)}><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option></select></footer></aside>
  <section><header><div><b>{s.root?.split('\\').pop()||'Workspace'}</b> / {s.file||'Overview'}</div>
- <button disabled={!s.file||!!busy||!!s.after||s.isolated||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
+ <button disabled={!s.file||!!busy||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('review')}>Review with OpenCode</button>
  {level===3&&panel==='Chat'&&<button disabled={!!busy||!s.file||!!s.after} onClick={()=>run('repair')}>Test and propose fix</button>}
- {s.root&&level>=2&&<label><input type="checkbox" aria-label="Isolate tests" title="Docker mode blocks host terminal commands, Git and OpenCode. Other application features run locally." disabled={!!busy||dirty} checked={!!s.isolated} onChange={e=>run('isolation',e.target.checked?'on':'off')}/>{s.isolated?'Docker tests':'Host tests'}</label>}
+ {s.root&&level>=2&&<label><input type="checkbox" aria-label="Isolate tests" title="Docker runs approved tests, Git and OpenCode without host command fallback. Other application features run locally." disabled={!!busy||dirty} checked={!!s.isolated} onChange={e=>run('isolation',e.target.checked?'on':'off')}/>{s.isolated?'Docker tests':'Host tests'}</label>}
  <button disabled={!s.root||!!busy||level<2} onClick={()=>run('test')}>Run tests</button></header>
  <div className="toolbar">
- {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Models','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||!s.root||(p==='Git'&&(level<2||s.isolated))||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
+ {['Chat','Editor','Terminal','Git','Memory','Team','Quality','Security','Models','Projects','Activity','System'].map(p=><button key={p} aria-pressed={panel===p} disabled={!!busy||dirty||(!s.root&&p!=='Projects')||(p==='Git'&&level<2)||(p==='Editor'&&(!s.file||!!s.after))} onClick={()=>{pick(p);if(p==='System')run('diagnostics');if(p==='Activity')run('refresh');if(p==='Quality')run('quality');if(p==='Security')run('securityScan');if(p==='Projects')run('projects');if(p==='Memory')run('index');if(p==='Models')run('resources');if(p==='Git')run('git')}}>{p}</button>)}
  <select aria-label="Project permission" disabled={!s.root||!!busy||dirty} value={s.permission||'Read only'} onChange={e=>run('permission',e.target.value)}>
  {(s.levels||['Read only']).map(v=><option key={v}>{v}</option>)}</select></div>
+ {openTabs.length>1&&panel==='Editor'&&<div className="toolbar">{openTabs.map(t=><button key={t} aria-pressed={s.file===t} disabled={!!busy||dirty} onClick={()=>run('read',t)}>{t.split('/').pop()}</button>)}</div>}
  {panel!=='Chat'&&<div className="notice">{error|| (busy?'Working…':level===0?'Read only · Change project permission to enable editing and commands.':level===1?'Workspace edit · Commands require additional permission.':s.permission)}
  {busy==='terminal'&&<button onClick={()=>forge.run('cancel')}>Cancel command</button>}</div>}
  {panel==='Editor'&&<Editor file={s.file!} text={s.before!} run={run} dirty={mark} locked={level<1||!!busy}/>}
- {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy}/>}
+ {panel==='Terminal'&&<ConsolePanel commands={s.commands||[]} result={s.terminal} run={run} locked={level<2||!!busy} shellActive={s.shellActive} isolated={s.isolated}/>}
  {panel==='Team'&&<article>
  <h2>Local team</h2><p>One planning pass, up to eight proposals, then a review. For larger JS, TS or Python files name one declaration per file (including Class.method) or specify a range, for example src/app.ts @lines 120-150. Each excerpt can contain up to 6 KB. Local workers plan, edit and review. Each file needs approval before writing.</p>
  {(busy==='team'||busy==='benchmark')&&<header><b>{output}</b><button onClick={()=>forge.run('cancel')}>Stop run</button></header>}
@@ -114,7 +138,9 @@ function App(){
  <p>Choose 2 to 8 unfinished tasks with separate files (eight files total). Two tasks run at a time. All must succeed before review.</p>
  <label><input type="checkbox" checked={retryTransient} disabled={!!busy} onChange={e=>setRetryTransient(e.target.checked)}/> Retry a temporary local model failure once per task (uses additional local requests)</label>
  <label><input type="checkbox" checked={retryUnchanged} disabled={!!busy} onChange={e=>setRetryUnchanged(e.target.checked)}/> Retry each unchanged task once (uses additional local requests)</label>
- <button disabled={level!==3||!!busy||selected.length<2} onClick={()=>run('team',JSON.stringify({taskIds:selected,secondReview,retryUnchanged,retryTransient}))}>{selected.length>2?'Run '+selected.length+' tasks':'Run two tasks'}</button>
+ <button disabled={level!==3||!!busy||selected.length<2} onClick={()=>run('team',JSON.stringify({taskIds:selected,secondReview,retryUnchanged,retryTransient}))}>{selected.length>2?'Run '+selected.length+' tasks':'Run two tasks'}</button>{' '}
+ <button disabled={level!==3||!!busy||selected.length<2} onClick={()=>run('dagRun',JSON.stringify(selected))}>Run as DAG</button>
+ {s.dagResult&&<p>DAG completed {s.dagResult.completed.length} · failed {s.dagResult.failed.length}</p>}
  </>}
  {s.tasks?.map(t=><div key={t.id}><p>{t.task}</p>
  <label><input type="checkbox" aria-label={'Queue '+t.task} checked={selected.includes(t.id)} disabled={!!busy||!t.files.length||t.status==='Done'||(selected.length>=8&&!selected.includes(t.id))} onChange={e=>queue(e.target.checked?[...selected,t.id]:selected.filter(id=>id!==t.id))}/> Include in queue</label>
@@ -123,7 +149,9 @@ function App(){
  <button disabled={!!busy} onClick={()=>{assign(t.task);choose(t.role);target(t.files.join('\n'))}}>Load task</button>
  <button disabled={!!busy} onClick={()=>run('plan',JSON.stringify({id:t.id,status:'Remove'}))}>Remove task</button></div>)}
  <h2>Model benchmark</h2><p>Nine short checks per verified local model. Rank by passed checks, then total time. Results stay in this project.</p>
- <button disabled={!!busy} onClick={()=>run('benchmark')}>Run benchmark</button>
+ <button disabled={!!busy||level<2} onClick={()=>run('benchmark')}>Run benchmark</button>{' '}
+ <button disabled={!!busy||level<2} onClick={()=>run('extendedBenchmark')}>Run extended benchmark</button>
+ {s.extendedBenchmark&&<div><h2>Extended 16-category suite ({new Date(s.extendedBenchmark.at).toLocaleString()})</h2>{s.extendedBenchmark.reports.map(r=><p key={r.model}>{r.model} · {r.score}/{r.total} ({r.passRate}%) · {r.ms} ms · {r.tokens} tokens</p>)}</div>}
  {s.benchmarked&&<p>{new Date(s.benchmarked).toLocaleString()}</p>}
  {s.benchmarks?.map(b=><div key={b.model}><h2>{b.model} · {b.score}/{b.checks.length} · {b.ms} ms</h2>
  {b.checks.map(c=><p key={c.name}>{c.name} · {c.pass?'Passed':'Failed'} · {c.tokens} output tokens</p>)}</div>)}
@@ -149,7 +177,12 @@ function App(){
  <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('preview')}>Check layout</button>
  <p>For trusted apps, test inline scripts and the first visible non-submit button at two widths. Add up to eight local assets below. Network requests stay blocked.</p>
  <label>Optional project assets<textarea value={assets} onChange={e=>setAssets(e.target.value)} placeholder="One project-relative path per line. CSS before HTML, classic JS after HTML."/></label>
- <button disabled={level<2||!!busy||!s.file?.endsWith('.html')} onClick={()=>run('interactive',assets)}>Test inline interaction</button>
+ <button disabled={level<2||!!busy||!s.file?.endsWith('.html')} onClick={()=>run('interactive',assets)}>Test inline interaction</button>{' '}
+ <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('visualSave')}>Save visual baseline</button>{' '}
+ <button disabled={!!busy||!s.file?.endsWith('.html')} onClick={()=>run('visualCompare')}>Compare baseline</button>{' '}
+ <button disabled={level<2||!!busy} onClick={()=>run(s.previewUrl?'previewStop':'previewServer')}>{s.previewUrl?'Stop preview server':'Start preview server'}</button>
+ {s.previewUrl&&<p>Local preview server: {s.previewUrl}</p>}
+ {s.visualResult?.results?.map(r=><p key={r.width}>{r.width} px baseline · {r.saved?'Saved':r.baselineMissing?'Missing baseline':(r.passed?'Passed':'Diff exceeded')+' ('+r.diffPercent+'%)'}</p>)}
  <details><summary>Browser journey</summary>
  <p>List up to 32 project files, starting with HTML. Use CSS selectors for up to 30 click, fill, visible, checked or text steps. Include an assertion. Use dummy values only.</p>
  <label>Journey JSON<textarea rows={6} value={journeySpec} onChange={e=>setJourneySpec(e.target.value)} placeholder='{"files":["index.html","app.js"],"steps":[{"action":"visible","selector":"main"}]}'/></label>
@@ -171,22 +204,53 @@ function App(){
  <p>The first 500 characters of saved notes and matching symbols can accompany direct local edits. Keep secrets out.</p>
  <textarea className="notes" aria-label="Project notes" maxLength={2000} disabled={!!busy} value={notes} onChange={e=>note(e.target.value)}/>
  <button disabled={!!busy} onClick={()=>run('notes',notes)}>Save notes</button>
- {s.memoryView&&<><p>{s.memoryView.reused&&'Saved index. Reindex to include changes. '}{s.memoryView.total} indexed ({(s.memoryView.bytes/1048576).toFixed(1)} MiB) · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms ({s.memoryView.reusedFiles} unchanged files reused) {s.memoryView.limited&&' · Scan capped at 25,000 entries'}</p>
+ {s.memoryView&&<><p>{s.memoryView.reused&&'Saved index. Reindex to include changes. '}{s.memoryView.total} indexed ({(s.memoryView.bytes/1048576).toFixed(1)} MiB) · {s.memoryView.changed} updated · {s.memoryView.removed} removed · {s.memoryView.ms} ms ({s.memoryView.reusedFiles} unchanged files reused)</p>
+ {!!s.memoryView.stack?.length&&<p>Detected stack: {s.memoryView.stack.join(' · ')}</p>}
+ <details><summary>Repository intelligence</summary>
+ <button disabled={!!busy} onClick={()=>run('repoMap')}>Build repo map</button>
+ {s.memoryView.repoMap&&<div><p>{s.memoryView.repoMap.inspected} files inspected · {s.memoryView.repoMap.endpointCount} API routes · {s.memoryView.repoMap.entityCount} DB entities · {s.memoryView.repoMap.dependencyFiles} files with deps · {s.memoryView.repoMap.testsCount} tests</p>
+ {!!s.memoryView.repoMap.endpoints.length&&<pre>{s.memoryView.repoMap.endpoints.map(e=>e.method+' '+e.route+' ('+e.file+')').join('\n')}</pre>}
+ {!!s.memoryView.repoMap.entities.length&&<p>Entities: {s.memoryView.repoMap.entities.map(e=>e.name).join(', ')}</p>}</div>}</details>
  <details><summary>Local MCP tools</summary>
  <p>Read indexed paths once, with approval. Shows up to 50 results. Test suggestions check adjacent .test and .spec filenames only.</p>
  <button disabled={!!busy} onClick={()=>run('mcp','folder_summary')}>Summarize folders</button>
  <button disabled={!!busy} onClick={()=>run('mcp','test_candidates')}>Find unpaired sources</button>
  <button disabled={!!busy} onClick={()=>run('mcp','test_inventory')}>List test files</button>
- {s.memoryView.report&&<pre>{s.memoryView.report}</pre>}</details>
+ {s.memoryView.report&&<pre>{s.memoryView.report}</pre>}
+ <h3>External MCP registry</h3>
+ {s.memoryView.mcp?.external.map(m=><div className="event" key={m.id}><b>{m.name}</b><div>{m.command} {m.args.join(' ')}</div><div><button disabled={!!busy} onClick={()=>run('mcpRegistry',JSON.stringify({op:'toggle',id:m.id,enable:!m.enabled}))}>{m.enabled?'Disable':'Enable'}</button> <button disabled={!!busy} onClick={()=>run('mcpRegistry',JSON.stringify({op:'remove',id:m.id}))}>Remove</button></div></div>)}
+ <label>Name<input value={mcpName} onChange={e=>setMcpName(e.target.value)} placeholder="my-mcp"/></label>
+ <label>Command<input value={mcpCmd} onChange={e=>setMcpCmd(e.target.value)} placeholder="node"/></label>
+ <label>Args (space separated)<input value={mcpArgs} onChange={e=>setMcpArgs(e.target.value)} placeholder="server.cjs"/></label>
+ <label>Description<input value={mcpDesc} onChange={e=>setMcpDesc(e.target.value)} placeholder="Local read-only tool"/></label>
+ <button disabled={!!busy||!mcpName.trim()||!mcpCmd.trim()} onClick={()=>{run('mcpRegistry',JSON.stringify({op:'add',name:mcpName,command:mcpCmd,args:mcpArgs.split(/\s+/).filter(Boolean),description:mcpDesc}));setMcpName('');setMcpCmd('');setMcpArgs('');setMcpDesc('')}}>Register MCP server</button></details>
  <details><summary>Project skills ({s.memoryView.skills.filter(k=>k.enabled).length} enabled)</summary>
  <p>Import by placing SKILL.md in a project folder and reindexing. Review up to 50 indexed skills. One matching enabled skill can guide direct edits. Changes require new approval.</p>
  {s.memoryView.skills.map(k=><div className="event" key={k.file}><b>{k.file}</b>
  {k.invalid?<p>Unsupported format. See WINDOWS.md for the required fields.</p>:<>
  <h3>{k.name}</h3><p>{k.description}</p><pre>{k.body}</pre>
  <button disabled={!!busy} onClick={()=>run('skill',JSON.stringify({file:k.file,stamp:k.stamp,enable:!k.enabled}))}>{k.enabled?'Disable':'Enable'} {k.name}</button></>}</div>)}</details>
+ <details><summary>Structured project memory</summary>
+ <p>Short project facts (up to 400 characters each). Objectives, stack and standards accompany direct local edits. Keep secrets out.</p>
+ {(['objectives','stack','architecture','standards','apiContracts','knownDefects','techDebt','deploymentStatus'] as const).map(k=><label key={k}>{k}<input maxLength={400} disabled={!!busy} value={meta[k]||''} onChange={e=>setMeta({...meta,[k]:e.target.value})}/></label>)}
+ <button disabled={!!busy} onClick={()=>run('memoryMeta',JSON.stringify(meta))}>Save structured memory</button></details>
  <input maxLength={300} placeholder="Find files or symbols" aria-label="Find files or symbols" value={query} onChange={e=>search(e.target.value)}/>
  <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('related',query)}>Search by meaning</button>
+ <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('localRank',query)}>Rank locally</button>
+ <button disabled={!!busy||!query.trim()||query.length>300} onClick={()=>run('embedSearch',query)}>Vector search</button>
+ <button disabled={!!busy} onClick={()=>run('embedSync')}>Sync vectors</button>
+ <button disabled={!!busy||!query.trim()} onClick={()=>run('findDef',query)}>Go to definition</button>
+ <button disabled={!!busy||!query.trim()} onClick={()=>run('findRefs',query)}>Find references</button>
+ <button disabled={!!busy||!query.trim()||query.length>200||!s.root} onClick={()=>{if(!s.root)return;warn('');forge.searchContent(s.root,query).then(setContentHits).catch(e=>warn(String(e)))}}>Search content</button>
  {busy==='related'&&<button onClick={()=>forge.run('cancel')}>Cancel search</button>}
+ {s.embedResults?.sync&&<p>Vectors synced: {s.embedResults.sync.total} total ({s.embedResults.sync.updated} updated · {s.embedResults.sync.engine})</p>}
+ {!!s.embedResults?.matches.length&&<div><h2>Vector matches</h2>{s.embedResults.matches.map(m=><div className="event" key={m.file}><button disabled={!!busy} onClick={()=>run('read',m.file)}>{m.file}</button><div>Similarity {m.score}</div></div>)}</div>}
+ {!!s.astResults?.defs.length&&<div><h2>Definitions</h2>{s.astResults.defs.map((d,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',d.file)}>{d.file}:{d.line}</button><div>{d.kind} {d.name}</div></div>)}</div>}
+ {!!s.astResults?.refs.length&&<div><h2>References</h2>{s.astResults.refs.map((r,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}:{r.line}</button><div>{r.text}</div></div>)}</div>}
+ {s.memoryView?.localMatches&&<div><h2>Local BM25 matches</h2>{s.memoryView.localMatches.map(m=><div className="event" key={m.file}><button disabled={!!busy} onClick={()=>run('read',m.file)}>{m.file}</button><div>Score {m.score}</div><div>{m.outline}</div></div>)}</div>}
+ {contentHits&&<div><h2>Content matches ({contentHits.matches.length}{contentHits.capped?'+':''} across {contentHits.scanned} files)</h2>
+ {!contentHits.matches.length&&<p>No content matches found.</p>}
+ {contentHits.matches.map((h,i)=><div className="event" key={i}><button disabled={!!busy} onClick={()=>run('read',h.file)}>{h.file}:{h.line}</button><div>{h.snippet}</div></div>)}</div>}
  <p>Query terms shortlist across the index. Local Qwen ranks up to 40 indexed paths and symbols within a 3 KB limit.</p>
  {s.memoryView.related?.query===query&&<div><h2>Related files · {s.memoryView.related.searched} searched</h2>
  {!s.memoryView.related.matches.length&&<p>No related files found.</p>}
@@ -195,13 +259,34 @@ function App(){
  {(query?matches:s.memoryView.files).map(r=><div className="event" key={r.file}><button disabled={!!busy} onClick={()=>run('read',r.file)}>{r.file}</button><div>{r.outline}</div></div>)}</>}
  {s.context&&<p>Last direct edit · {s.context.length} related outlines · {s.cachedTokens||0} tokens reused from cache · {s.excludedBytes} bytes of other source files excluded</p>}
  </article>}
+ {panel==='Security'&&<article>
+ <header><h2>Security studio</h2><button disabled={!!busy} onClick={()=>run('securityScan')}>Run security audit</button></header>
+ <label>Data-sharing policy <select aria-label="Data-sharing policy" disabled={!!busy||!s.root} value={s.dataPolicy||'Local Only'} onChange={e=>run('dataPolicy',e.target.value)}>{(s.dataPolicies||['Local Only']).map(p=><option key={p}>{p}</option>)}</select></label>
+ <p>Restricted Corporate Project blocks all cloud requests including standalone questions. Local coding always remains local.</p>
+ {s.securityReport&&<><p>{s.securityReport.scanned} scanned · {s.securityReport.withheld} possible secrets withheld · {s.securityReport.summary.high} high · {s.securityReport.summary.medium} medium · {s.securityReport.summary.low} low</p>
+ {s.securityReport.findings.map((f,i)=><div className="event" key={i}><b>{f.file}{f.line?':'+f.line:''}</b><div>{f.severity} · {f.id}</div><div>{f.message}</div></div>)}</>}
+ <h2>External scanners</h2>
+ {s.scanners?.map(sc=><div className="event" key={sc.id}><b>{sc.name}</b><div>{sc.available?'Installed':'Not installed'}</div><div>{sc.purpose} {sc.available&&<button disabled={!!busy||level<2} onClick={()=>run('externalScan',sc.id)}>Run {sc.name}</button>}</div></div>)}
+ {s.externalScan&&<pre>{s.externalScan.id} · {s.externalScan.ok?'ok':'exit '+(s.externalScan.code||'')}{'\n'+s.externalScan.output}</pre>}
+ </article>}
+ {panel==='Projects'&&<article>
+ <header><h2>Projects dashboard</h2><button disabled={!!busy} onClick={()=>run('projects')}>Refresh projects</button></header>
+ {s.projects?.map(p=><div className="event" key={p.root}><div><b>{p.name}</b><br/><small>{p.root}</small></div><div>{p.permission} · {p.mode}<br/>{p.tasks.planned} planned · {p.tasks.active} active · {p.tasks.done} done · {p.pending} pending</div><div>{p.attempts} attempts · {p.tokens} tokens<br/><button disabled={!!busy} onClick={()=>run('openRecent',p.root)}>Open</button></div></div>)}
+ </article>}
  {panel==='Models'&&<Hub s={s} busy={!!busy} run={run} level={level}/>}
  {panel==='Git'&&<article>
- <header><h2>Working tree</h2><button disabled={!!busy||level<2} onClick={()=>run('git')}>Refresh Git</button></header>
+ <header><h2>Working tree</h2><div><button disabled={!!busy||level<2} onClick={()=>run('git')}>Refresh Git</button>{' '}<button disabled={!!busy||level<2} onClick={()=>run('stash')}>Stash</button>{' '}<button disabled={!!busy||level<2} onClick={()=>run('stashPop')}>Pop stash</button>{' '}<button disabled={!!busy||level<2||!!s.isolated} onClick={()=>run('push')}>Push</button></div></header>
  {s.git&&<><pre>{s.git.status}</pre>
+ {!!s.git.conflicts?.length&&<p role="alert">Merge conflicts: {s.git.conflicts.join(', ')}</p>}
+ {!!s.git.worktrees?.length&&<details><summary>Worktrees ({s.git.worktrees.length})</summary>{s.git.worktrees.map(w=><p key={w}>{w}</p>)}</details>}
+ <details><summary>Branches ({s.git.branch||'detached'})</summary>
+ {s.git.branches?.map(b=><button key={b} disabled={!!busy||level<2||b===s.git!.branch} onClick={()=>run('branch',JSON.stringify({name:b,create:false}))}>{b}{b===s.git!.branch?' (current)':''}</button>)}
+ <div><input aria-label="New branch name" placeholder="New branch name" maxLength={64} value={branchName} onChange={e=>setBranchName(e.target.value)}/>
+ <button disabled={!!busy||level<2||!branchName.trim()} onClick={()=>{const name=branchName.trim();setBranchName('');run('branch',JSON.stringify({name,create:true}))}}>Create branch</button></div></details>
  {s.file&&<><h2>{s.file}</h2><pre>{s.git.changes||'No unstaged diff for tracked content.'}</pre>
  <button disabled={!!busy||!!s.git.staged||level<2} onClick={()=>run('stage')}>Stage file</button>
  {s.git.staged&&<><h2>Staged changes</h2><pre>{s.git.staged}</pre>
+ <button disabled={!!busy||level<2} onClick={()=>run('unstage')}>Unstage file</button>
  <input aria-label="Commit message" placeholder="Commit message" maxLength={120} value={message} onChange={e=>setMessage(e.target.value)}/>
  <button disabled={!!busy||level<2||!message.trim()} onClick={()=>run('commit',message)}>Commit locally</button></>}</>}
  <h2>Recent commits</h2><pre>{s.git.log||'No commits yet'}</pre></>}</article>}
@@ -211,16 +296,23 @@ function App(){
  <p>SQLite {s.diagnostics.sqlite} · {s.diagnostics.ram} MiB available · Main process {s.diagnostics.rss} MiB · Uptime {s.diagnostics.uptime}s</p>
  <h2>Encrypted history backups</h2>
  <p>Includes project notes, conversation, proposals and edit checkpoints. Source files and credentials are excluded from the backup scope. Use the same Windows account to recover.</p>
- <button disabled={!!busy} onClick={()=>run('backup')}>Back up history</button>
+ <button disabled={!!busy} onClick={()=>run('backup')}>Back up history</button>{' '}
+ <button disabled={!!busy} onClick={()=>run('exportDiagnostics')}>Export diagnostics</button>{' '}
+ <button disabled={!!busy} onClick={()=>run('encryptDb')}>Encrypt notes at rest</button>
+ {s.encryptionCount!==undefined&&<p>Encrypted {s.encryptionCount} record(s) with safeStorage.</p>}
+ {s.exportedDiagnostics&&<p>Saved to {s.exportedDiagnostics}</p>}
  <p>Local backups across projects. Only a matching project can be restored.</p>
  {s.diagnostics.backups.map(id=><div key={id} className="event"><div>{new Date(Number(id.slice(0,13))).toLocaleString()}</div><div>{id.slice(14,22)}</div>
  <button disabled={!!busy} onClick={()=>run('recover',id)}>Recover history</button></div>)}
  </article>}
  {panel==='Activity'&&<article><h2>Recent project activity</h2><p>Latest 100 actions · Local time</p>
- {s.audit?.map(row=><div key={row.id} className="event"><time>{new Date(row.at).toLocaleString()}</time><b>{row.action}</b><div>{row.outcome}</div></div>)}</article>}
+ <input aria-label="Filter activity" placeholder="Filter by action or outcome" value={auditFilter} onChange={e=>setAuditFilter(e.target.value)}/>
+ {s.audit?.filter(r=>!auditFilter||(r.action+' '+r.outcome).toLowerCase().includes(auditFilter.toLowerCase())).map(row=><div key={row.id} className="event"><time>{new Date(row.at).toLocaleString()}</time><b>{row.action}</b><div>{row.outcome}</div></div>)}</article>}
  {panel==='Chat'&&<><article>
- {!s.file?<><h2 className="welcome">{s.root?'Choose a source file':'Open a project to begin'}</h2><p>Review a local edit, apply it with approval, then run Node tests.</p></>:<details open={!s.messages.length}><summary>Source · {s.file}</summary><pre>{s.before}</pre></details>}
+ {!s.file?<><h2 className="welcome">{s.root?'Choose a source file':'Open a project to begin'}</h2><p>Review a local edit, apply it with approval, then run Node tests.</p>
+ {!s.root&&!!s.recentProjects?.length&&<details open><summary>Recent projects</summary>{s.recentProjects.map(p=><button key={p.root} disabled={!!busy} onClick={()=>run('openRecent',p.root)}>{p.name}</button>)}</details>}</>:<details open={!s.messages.length}><summary>Source · {s.file}</summary><pre>{s.before}</pre></details>}
  {s.messages.map((m,i)=><div key={i}><h2>{m.role}</h2><pre>{m.text}</pre></div>)}
+ {s.agentResult&&<div role="status">Agent loop {s.agentResult.status} ({s.agentResult.steps} steps){s.agentResult.proposals.length?' · Staged: '+s.agentResult.proposals.join(', '):''}{s.agentResult.summary?' · '+s.agentResult.summary:s.agentResult.reason?' · '+s.agentResult.reason:''}</div>}
  {busy==='generate'&&<pre>{output||'Generating locally…'}</pre>}
  {s.after&&<><h2>Review changes · {s.file}</h2><pre>{reviewDiff(s.before!,s.after).map((d,i)=><div key={i} className={d.added?'add':d.removed?'del':''}>{d.added?'+ ':d.removed?'− ':'  '}{d.value}</div>)}</pre>
  <button className="primary" disabled={!!busy||level<1} onClick={()=>run('apply')}>Apply changes</button>{' '}
@@ -239,8 +331,12 @@ function App(){
  <header><select aria-label="Local model" disabled={!s.root||!!busy||!s.models?.length} value={s.model||''} onChange={e=>run('select',e.target.value)}>
  {!s.model&&<option value="" disabled>Choose local model</option>}
  {s.models?.map(m=><option key={m}>{m}</option>)}</select>
- {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.isolated||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
- {busy==='apply'||busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header></form></>}
+ <select aria-label="Development mode" disabled={!s.root||!!busy} value={s.mode||'BUILD'} onChange={e=>run('mode',e.target.value)}>{(s.modes||[{id:'BUILD',label:'BUILD',writes:true}]).map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select>
+ <button type="button" disabled={!s.root||!!busy||(s.messages?.length||0)<7} onClick={()=>run('compact')}>Compact</button>
+ {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.file||!!s.after||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('propose',draft)}>OpenCode edit</button>}
+ {level===3&&!busy&&<button type="button" disabled={!draft.trim()||!s.root||s.model!=='qwen2.5-coder:14b'} onClick={()=>run('agentLoop',JSON.stringify({goal:draft,maxSteps:5}))}>Run agent loop</button>}
+ {busy==='apply'||busy==='repair'||busy==='generate'||busy==='review'||busy==='propose'?<button type="button" onClick={()=>forge.run('cancel')}>Cancel</button>:<button className="primary" disabled={!s.file||!!s.after||!!busy||!s.model||!draft.trim()}>Generate edit</button>}</header>
+ {s.templates&&s.root&&<select aria-label="Prompt templates" value="" disabled={!!busy} onChange={e=>{const t=s.templates!.find(x=>x.id===e.target.value);if(t){edit(t.text);run('mode',t.mode)}}}><option value="">Insert prompt template…</option>{s.templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>}</form></>}
  </section></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

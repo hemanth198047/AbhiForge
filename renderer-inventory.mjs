@@ -6,7 +6,7 @@ import {bundle} from './build.cjs'
 
 // Only attribute source packages after byte-for-byte comparison with the archived renderer.
 const root=path.resolve(process.argv[2])
-const archive=path.join(root,'win-unpacked','resources','app.asar')
+const archive=path.join(process.argv[3]||path.join(root,'win-unpacked'),'resources','app.asar')
 const modules=new Map()
 const outputs=[]
 for(const result of bundle(false)){

@@ -21,7 +21,9 @@ function history(profile,project,seed=false){
 }
 
 test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:process.env.ABHIFORGE_MIGRATION!=='1'},async()=>{
- const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ // Keep the Chromium profile and SQLite recovery writes off a potentially
+ // saturated removable project volume. Do not alter the real app profile.
+ const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'abhiforge-migration-'))
  const project=path.join(root,'project'),profile=path.join(root,'original'),backup=path.join(root,'backup')
  fs.mkdirSync(project)
  const file=path.join(project,'entry.js')
@@ -30,7 +32,11 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
  async function session(folder,version,data,step){
   const executablePath=path.resolve(folder,'win-unpacked','AbhiForge.exe')
   console.log('Migration fixture',step,version)
-  const app=await _electron.launch({executablePath,timeout:120000,args:['--disable-gpu','--user-data-dir='+data]})
+  const start=Date.now()
+  const software=process.env.ABHIFORGE_SOFTWARE_GPU==='1'
+  const args=['--user-data-dir='+data,...(software?['--disable-gpu']:[])]
+  const app=await _electron.launch({executablePath,timeout:120000,args})
+  console.log(step,'connected ms',Date.now()-start)
   const watchdog=setTimeout(()=>app.process().kill(),120000)
   try{
    assert.equal(await app.evaluate(({app})=>app.getVersion()),version)
@@ -39,6 +45,7 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
     dialog.showMessageBox=async(_,opts)=>({response:opts.message==='Allow Workspace edit?'?1:0})
    },project)
    const page=await app.firstWindow({timeout:60000})
+   console.log(step,'window ms',Date.now()-start)
    page.setDefaultTimeout(30000)
    const click=name=>page.getByRole('button',{name,exact:true}).click()
    if(step==='seed'){
@@ -64,8 +71,19 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
     }
    }
    assert.equal(fs.readFileSync(file,'utf8'),before)
+   const gpu=await app.evaluate(async({app})=>{
+    const info=await app.getGPUInfo('complete')
+    return {compositing:app.getGPUFeatureStatus().gpu_compositing,
+     hardware:info.gpuDevice?.some(d=>d.active&&[0x10de,0x8086,0x1002].includes(d.vendorId))}
+   })
+   console.log(step,'after rendering',gpu)
+   if(process.env.ABHIFORGE_REQUIRE_GPU==='1'){
+    assert.equal(gpu.compositing,'enabled')
+    assert.equal(gpu.hardware,true)
+   }
   }finally{
    try{await app.close()}finally{clearTimeout(watchdog)}
+   console.log(step,'closed ms',Date.now()-start)
   }
  }
  await session('release','0.5.0',profile,'seed')
@@ -78,7 +96,7 @@ test('0.5.0 history upgrades and a pre-upgrade copy reopens in 0.5.0',{skip:proc
   process.exit(73)
  `,path.join(profile,'sessions.sqlite')],{windowsHide:true,timeout:30000})
  assert.equal(interrupted.status,73)
- const current=process.env.ABHIFORGE_TEST_RELEASE||'release/phase52'
+ const current=process.env.ABHIFORGE_TEST_RELEASE||'release/phase62'
  await session(current,'0.7.0',profile,'upgrade')
  history(profile,project)
  await session(current,'0.7.0',profile,'restart')

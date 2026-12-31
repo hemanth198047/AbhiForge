@@ -23,7 +23,7 @@ const script=[
  "cat > snapshot.init.gradle <<'EOF'",
  'gradle.projectsLoaded { build ->',
  ' if (!build.includedBuilds.isEmpty() || build.rootProject.subprojects.any { p ->',
- '   p.parent != build.rootProject || p.projectDir != new File(build.rootProject.projectDir,p.name) || !p.buildFile.isFile()',
+ '   p.projectDir != new File(p.parent.projectDir,p.name) || (!p.buildFile.isFile() && p.childProjects.isEmpty())',
  ' }) {',
  '  throw new GradleException("Incomplete project snapshot")',
  ' }',
@@ -58,11 +58,11 @@ async function payload(project,signal,maven=false){
    const file=path.posix.join(dir,item.name)
    if(rules.some(([prefix,matcher])=>matcher.ignores(file.slice(prefix.length)+(item.isDirectory()?'/':''))))continue
    const local=file.slice(moduleRoot.length)
-   if(maven&&file!=='pom.xml')continue
+   if(maven===true&&file!=='pom.xml')continue
    if(item.isDirectory()){
     if(!/^src(?:\/(?:main|test)(?:\/java(?:\/.+)?)?)?$/.test(local))continue
     if(!/^(build|out|vendor|node_modules|secrets?|credentials?|private)$/i.test(item.name))await walk(file,rules,moduleRoot)
-   }else if(maven||build.test(local)&&(!moduleRoot||local.startsWith('build.'))||/^src\/(main|test)\/java\/.+\.java$/.test(local)){
+   }else if((maven?file==='pom.xml':build.test(local)&&(!moduleRoot||local.startsWith('build.')))||/^src\/(main|test)\/java\/.+\.java$/.test(local)){
     if(rows.length>=2000)throw Error('Too many sources')
     rows.push([file,read(path.join(root,file))])
    }
@@ -71,21 +71,40 @@ async function payload(project,signal,maven=false){
   const settings=rows.find(([file])=>file.startsWith('settings.'))?.[1].toString()||''
   const modules=new Set()
   for(const line of settings.split(/\r?\n/)){
-   const match=/^\s*include\s*\(?\s*(["']:?\w[\w-]*["'](?:\s*,\s*["']:?\w[\w-]*["'])*)\s*\)?\s*;?\s*$/.exec(line)
-   if(match)for(const item of match[1].matchAll(/["']:?(\w[\w-]*)["']/g))modules.add(item[1])
+   const match=/^\s*include\s*\(?\s*(.+?)\s*\)?\s*;?\s*$/.exec(line)
+   if(!match)continue
+   for(const literal of match[1].split(',')){
+    const item=/^(['"]):?(\w[\w-]*(?::\w[\w-]*)*)\1$/.exec(literal.trim())
+    if(!item)throw Error('Expected literal Gradle module paths')
+    const parts=item[2].split(':')
+    if(parts.length>12)throw Error('Module nesting too deep')
+    for(let i=1;i<=parts.length;i++)modules.add(parts.slice(0,i).join('/'))
+   }
   }
   if(modules.size>32)throw Error('Too many modules')
   for(const name of modules){
-   if(/^(src|build|out|vendor|node_modules|secrets?|credentials?|private)$/i.test(name)||rules.some(([,m])=>m.ignores(name+'/')))continue
+   const inherited=[...rules]
+   let parent=''
+   for(const part of name.split('/').slice(0,-1)){
+    parent+=part+'/'
+    const location=path.join(root,parent.slice(0,-1))
+    if(!fs.existsSync(location))break
+    if(fs.realpathSync.native(location)!==location)throw Error('Unsafe module')
+    const skip=path.join(location,'.gitignore')
+    if(fs.existsSync(skip))inherited.push([parent,ignore().add(read(skip).toString())])
+   }
+   if(name.split('/').some(p=>/^(src|build|out|vendor|node_modules|secrets?|credentials?|private)$/i.test(p))||inherited.some(([prefix,m])=>m.ignores(name.slice(prefix.length)+'/')))continue
    const folder=path.join(root,name)
    if(!fs.existsSync(folder)||!fs.lstatSync(folder).isDirectory())continue
-   await walk(name,rules,name+'/')
-   if(rows.filter(([f])=>f.startsWith(name+'/build.gradle')).length!==1)throw Error('Expected one module build file')
+   await walk(name,inherited,name+'/')
+   const count=rows.filter(([f])=>f.startsWith(name+'/build.gradle')).length
+   if(count!==1&&(count||![...modules].some(m=>m.startsWith(name+'/'))))throw Error('Expected one module build file')
   }
  }
  await walk('',[])
  if(maven){
-  if(rows.length!==1)throw Error('Expected root pom.xml')
+  if(!rows.some(([f])=>f==='pom.xml'))throw Error('Expected root pom.xml')
+  if(maven==='test'&&!rows.some(([f])=>f.startsWith('src/test/java/')))throw Error('Expected Maven tests')
   return rows
  }
  if(rows.filter(([file])=>/^build\.gradle/.test(file)).length!==1)throw Error('Expected one root Gradle build file')
@@ -99,6 +118,9 @@ async function plan(project){
  return {image,files:files.map(([file])=>file),bytes:files.reduce((n,[,data])=>n+data.length,0)}
 }
 async function run(project,signal,maven=false){
+ if(![false,true,'compile','test'].includes(maven))throw Error('Invalid Maven goal')
+ const offline=typeof maven==='string'
+ const command=offline?unpack+'\ncp -R /approved /work/repo\nexec mvn -B -o -N -Duser.home=/work -Dmaven.repo.local=/work/repo -DfailIfNoTests=true '+maven:maven?validate:script
  signal.throwIfAborted()
  const files=await payload(project,signal,maven)
  signal.throwIfAborted()
@@ -110,7 +132,7 @@ async function run(project,signal,maven=false){
   '--user=10001:10001','--tmpfs=/work:rw,noexec,nosuid,nodev,size=192m,mode=1777',
   '--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777','--workdir=/work',
   '--env=HOME=/work','--env=GRADLE_USER_HOME=/work/.gradle-home',
-  '--entrypoint=/usr/bin/timeout',maven?mavenImage:image,'-s','KILL','90','/bin/sh','-ec',maven?validate:script]
+  '--entrypoint=/usr/bin/timeout',offline?require('./docker-tools.cjs').pin('maven'):maven?mavenImage:image,'-s','KILL','90','/bin/sh','-ec',command]
  const options={windowsHide:true,cwd:process.env.SystemRoot,env:{SystemRoot:process.env.SystemRoot,USERPROFILE:process.env.USERPROFILE},timeout:105000,maxBuffer:262144}
  return new Promise((resolve,reject)=>{
   const child=execFile(docker,args,{...options,signal},(err,out,stderr)=>{

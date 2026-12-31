@@ -29,7 +29,7 @@ test('project budget survives restart and declined isolation downgrade keeps Doc
    const commands=await page.evaluate(async()=>(await window.forge.run('refresh')).commands)
    assert.ok(commands.includes('gradle --offline check'))
    assert.ok(!commands.includes('git status'))
-   for(const [action,value] of [['git'],['stage'],['commit'],['review'],['propose'],['terminal','git status'],['terminal','node --version']]){
+   for(const [action,value] of [['terminal','git status'],['terminal','node --version']]){
     await assert.rejects(page.evaluate(([a,v])=>window.forge.run(a,v),[action,value]),/Host command blocked/)
    }
    await click('Models')

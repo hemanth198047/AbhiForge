@@ -91,6 +91,42 @@ test('repeat scans reuse unchanged source metadata but verify context and rescan
  assert.equal(index.rows(root).length,0)
  db.close()
 })
+test('persistent metadata, instructions, content search and structured memory',async()=>{
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const dbDir=fs.mkdtempSync(path.resolve('.evidence-'))
+ const dbFile=path.join(dbDir,'state.sqlite')
+ const write=(f,t)=>fs.writeFileSync(path.join(root,f),t)
+ write('AGENTS.md','Follow strict modular conventions.')
+ write('alpha.js','export function greet(){ return "hello world" }\n')
+ write('secret.js','const api_key="not-real-secret-value"\n// hello world\n')
+ const read=(r,f)=>fs.readFileSync(path.join(r,f),'utf8')
+ let reads=0
+ const countingRead=(r,f)=>{reads++;return read(r,f)}
+ const sig=(r,f)=>fs.statSync(path.join(r,f),{bigint:true}).size+':'+fs.statSync(path.join(r,f),{bigint:true}).mtimeNs
+ let db=new DatabaseSync(dbFile)
+ let m=memory(db,countingRead,path.join,sig)
+ assert.equal((await m.scan(root)).total,2)
+ const guide=m.instructions(root)
+ assert.deepEqual(guide.files,['AGENTS.md'])
+ assert.match(guide.text,/strict modular/)
+ const hits=await m.contentSearch(root,'hello world')
+ assert.deepEqual(hits.matches.map(h=>[h.file,h.line]),[['alpha.js',1]])
+ assert.throws(()=>m.setMeta(root,{objectives:'password="sample-value"'}),/credentials/)
+ m.setMeta(root,{objectives:'Ship reliable tooling',stack:'Node 24'})
+ assert.match(m.context(root,'other.js','missing').text,/Ship reliable tooling/)
+ db.close()
+ // Reopen SQLite and confirm metadata table persisted across restarts.
+ reads=0
+ db=new DatabaseSync(dbFile)
+ m=memory(db,countingRead,path.join,sig)
+ const rescan=await m.scan(root)
+ assert.equal(rescan.reusedFiles,2)
+ assert.equal(reads,0)
+ assert.equal(m.getMeta(root).stack,'Node 24')
+ db.close()
+ fs.rmSync(root,{recursive:true,force:true})
+ fs.rmSync(dbDir,{recursive:true,force:true})
+})
 test('mixed dependency snapshot supports incremental search and removals',{skip:process.env.ABHIFORGE_CORPUS!=='1'},async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))
  const db=new DatabaseSync(':memory:')

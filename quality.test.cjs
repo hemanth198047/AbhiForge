@@ -2,12 +2,24 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 const {_electron}=require('playwright')
 const {inspect}=require('./quality.cjs')
-test('static findings omit secrets, detect lint issues and two-way dependencies',()=>{
- const data={'a.js':"import './b.js'; const unused=1",'b.js':"import './a.js'",'c.js':'const password="sample-only"'}
+test('static findings omit secrets, detect lint issues, security sinks and multi-node cycles',()=>{
+ const data={
+  'a.js':"import './b.js'; const unused=1",
+  'b.js':"import './c.js'",
+  'c.js':"import './a.js'",
+  'd.ts':"import './e.ts'",
+  'e.ts':"import './d.ts'",
+  's.js':'el.innerHTML = userInput; fetch(u, {rejectUnauthorized: false})',
+  'secret.js':'const password="sample-only"'
+ }
  const report=inspect(Object.keys(data).map(file=>({file})),file=>data[file])
- assert.match(JSON.stringify(report),/Circular import/)
- assert.match(JSON.stringify(report),/no-unused-vars/)
- assert.doesNotMatch(JSON.stringify(report),/sample-only/)
+ const text=JSON.stringify(report)
+ assert.match(text,/a\.js → b\.js → c\.js → a\.js/)
+ assert.match(text,/Circular import with e\.ts/)
+ assert.match(text,/unsafe HTML injection sink/)
+ assert.match(text,/TLS certificate verification disabled/)
+ assert.match(text,/no-unused-vars/)
+ assert.doesNotMatch(text,/sample-only/)
 })
 test('live desktop preview detects then verifies an improved layout',async()=>{
  const root=fs.mkdtempSync(path.resolve('.evidence-'))

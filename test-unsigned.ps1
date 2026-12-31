@@ -1,6 +1,6 @@
 # Negative tests only. Never requests installation or executes a candidate.
 [CmdletBinding()]
-param([ValidatePattern('^phase[0-9]+$')][string]$Phase = 'phase52')
+param([ValidatePattern('^phase[0-9]+$')][string]$Phase = 'phase62')
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path "$PSScriptRoot/release" $Phase
 $version = (Get-Content -Raw -LiteralPath "$PSScriptRoot/package.json" | ConvertFrom-Json).version

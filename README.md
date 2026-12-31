@@ -3,13 +3,22 @@ AbhiForge
 
 ## Windows local workflow
 
+For Docker Git, OpenCode and offline Maven compile/test, build the optional images with `node docker-tools.cjs` and enable **Isolate tests**. See [Windows setup](WINDOWS.md#building-the-optional-offline-tools) for approved dependencies, Git mount permissions and local model routing.
+
 Use Node 24, Git and running Ollama with the installed qwen2.5-coder:14b digest pinned in inference.cjs. Run npm.cmd ci then npm.cmd start. Run npm.cmd run build before npm.cmd test. Tests generate isolated .evidence-* Git workspaces, profiles and screenshots.
 
-Open a trusted folder, select a small source file in the explorer, describe a change and review the diff. Approve replacement only after review. Run tests executes node --test with account privileges. Keep backups. Prompts, selected source and replies persist locally in the Electron userData SQLite database. Avoid sensitive files and secrets. FreeLLMAPI is used only for authenticated catalog checks.
+Open a trusted folder, select a small source file in the explorer, describe a change and review the diff. Approve replacement only after review. Run tests executes node --test with account privileges. Keep backups. Prompts, selected source and replies persist locally in the Electron userData SQLite database. Avoid sensitive files and secrets. Optional FreeLLMAPI questions are separate from local coding.
 
 ## FreeLLMAPI Desktop
 
-Start the installed Windows app on 127.0.0.1 port 31415. Select Connect FreeLLMAPI to allow startup and manual catalog checks. Disconnect revokes that preference. The main process checks the listener path and reads only the unified key from the installed desktop settings database in read-only mode. Schema or installation changes can break this integration. No key is copied into AbhiForge storage. Only counts and connection status reach the renderer.
+In a non-isolated workspace, use the Check free route button in Models to fetch public OpenRouter pricing and inspect quota without inference. Review and send requires separate approval for each question. Only the entered text is included, without automatic file or history attachments. Provider retention policies apply. Replies are temporary plain text. The project budget covers local coding only.
+
+The reviewed gateway archive is pinned in free-route.cjs. Updates require a routing review before re-enabling inference. Only openrouter:liquid/lfm-3-1.7b:free can be sent. Missing or nonzero prices, custom endpoints, multiple enabled keys, unsupported limits and cooldowns block sends. No tools, paid add-ons or alternate models are requested. [OpenRouter free variants](https://openrouter.ai/docs/guides/routing/model-variants/free) and [limits](https://openrouter.ai/docs/api_reference/limits).
+
+The local ledger enforces rolling limits of 20 requests/minute and 50/24 hours or lower catalog limits across projects. Failed sends count. It reconciles gateway history by route and time. Other clients outside this gateway are invisible, so displayed capacity is an estimate. HTTP 402, 403 and 429 block further attempts for at least 24 hours. Use ABHIFORGE_FREE_CHECK=1 with node --test free-route.test.cjs for the desktop pricing and cancellation test. It does not send a prompt.
+
+
+Start the installed Windows app on 127.0.0.1 port 31415. Select Connect FreeLLMAPI to allow startup and manual catalog checks. Disconnect revokes that preference. The main process checks the listener path and reads gateway configuration, usage and the unified key from the installed desktop database in read-only mode. No key is stored in AbhiForge.
 
 Run npm.cmd test -- --gateway for the live integration test with the installed gateway and local model. Available models have unknown pricing and are excluded from generation.
 Select Qwen Coder 14B or Llama 3.2 1B after opening a project. The full acceptance test requires both installed digests. Generation always uses direct Ollama. Cancel keeps the draft. Discard proposal keeps the original source.
@@ -43,7 +52,7 @@ Terminal output streams during commands. Activity displays 100 events and retain
 
 ## Models and usage
 
-Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog. Load and Unload require approval and affect shared Ollama residency. Only the two pinned local digests are eligible. Manual stays on one model. Fallback can try a second verified local model once after a retryable error. Quality prefers Qwen and Fast prefers Llama. The usage summary covers direct generation only. Unknown provider quotas are ineligible. No cloud keys or external inference are required.
+Open Models to scan local Ollama and inspect the most recent FreeLLMAPI catalog. Load and Unload require approval and affect shared Ollama residency. Only the two pinned local digests are eligible for coding. Manual stays on one model. Fallback can try a second verified local model once after a retryable error. Quality prefers Qwen and Fast prefers Llama. The usage summary covers direct generation only. Unknown provider quotas are ineligible. No cloud keys or external inference are required.
 
 ## Memory
 
@@ -93,6 +102,6 @@ Team can optionally retry temporary local inference failures. Each task can retr
 
 For larger TypeScript workspaces, open Quality and select Check TypeScript project. The worker follows local project references, configuration inheritance and aliases without installing dependencies or running project scripts. See WINDOWS.md for limits. From a source checkout you can also use node scripts/check-project.mjs with the project folder as the argument.
 
-OpenCode proposal and review generations count against the local daily project limit. Models shows attempt and reported token totals. No cloud inference is enabled.
+OpenCode proposal and review generations count against the local daily project limit. Models shows attempt and reported token totals. OpenCode remains local.
 
 Terminal can run gradle --offline check with test isolation enabled. See WINDOWS.md for the pinned Gradle image, supported snapshot and limitations. Source tools for previewing Gradle inputs and testing browser module journeys are documented in scripts/README.md.

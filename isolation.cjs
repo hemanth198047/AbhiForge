@@ -12,6 +12,8 @@ images.javac=images.java
 images.shell=images.node
 const runtimes=new Map([
  ['sh Test.sh','shell'],
+ ['mvn -o -N compile','maven'],
+ ['mvn -o -N test','maven'],
  ['mvn -o -N validate','maven'],
  ['gradle --offline check','gradle'],
  ['node --test','node'],

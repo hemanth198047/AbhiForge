@@ -4,7 +4,6 @@ const {isUtf8}=require('node:buffer')
 const ignore=require('ignore')
 const {risky}=require('./memory.cjs')
 const ts=require('ts-checker')
-const lib=path.dirname(require.resolve('ts-checker'))
 const base='/project'
 const excluded=/^(node_modules|vendor|dist|build|target|coverage|profile|out|bin|obj|cache|tmp|logs|backups|secrets?|credentials?|private|generated)(\.|$)/i
 
@@ -52,37 +51,63 @@ function snapshot(root){
   }
  }
  walk('',[])
- for(const name of fs.readdirSync(lib)){
-  if(name==='lib.d.ts'||/^lib\.[a-z0-9.]+\.d\.ts$/.test(name))files.set('/lib/'+name,fs.readFileSync(path.join(lib,name),'utf8'))
- }
- // Only root manifest dependencies are eligible. Never scan node_modules
- // recursively or let a compiler probe open JS, native modules or scripts.
- const packages=new Set(),probes=new Map()
+ for(const [name,text] of require('./typescript-libs.cjs').libraries())files.set('/lib/'+name,text)
+ // Follow manifest edges only. Never enumerate node_modules or execute packages.
+ const packages=new Set(),containers=new Set(),probes=new Map()
+ const prefix=base+'/node_modules/'
+ const safePart=p=>/^@?[\w-][\w.-]*$/.test(p)&&!p.endsWith('.')&&!/^(node_modules|secrets?|credentials?|private)$/i.test(p)
  const libraryCount=files.size-Array.from(dirs.values()).reduce((n,d)=>n+d.files.length,0)
  const manifest=path.join(root,'package.json')
  if(fs.existsSync(manifest)){
   const source=load(manifest)
   if(source&&!risky(source)){
-   const pkg=JSON.parse(source)
-   for(const field of ['dependencies','devDependencies','peerDependencies','optionalDependencies']){
-    for(const name of Object.keys(pkg[field]||{})){
-     if(/^(?:@[\w-]+\/)?[\w-][\w.-]*$/.test(name))packages.add(name)
+   const queue=[['',JSON.parse(source)]]
+   let attempts=0
+   for(const [owner,pkg] of queue){
+    const fields=['dependencies','peerDependencies','optionalDependencies']
+    if(!owner)fields.push('devDependencies')
+    for(const field of fields){
+     for(const name of Object.keys(pkg?.[field]||{})){
+      if(!/^(?:@[\w-]+\/)?[\w-][\w.-]*$/.test(name)||!name.split('/').every(safePart))continue
+      // Nearest installed copy wins, including hoists to an ancestor.
+      for(let parent=owner;;parent=parent.slice(0,Math.max(0,parent.lastIndexOf('/node_modules/')))){
+       if(++attempts>50000)throw Error('dependency search')
+       const folder=parent?parent+'/node_modules':'node_modules'
+       const key=folder+'/'+name
+       if(packages.has(key))break
+       const location=path.join(root,key)
+       if(fs.existsSync(location)){
+        if(fs.realpathSync.native(location)!==location||!fs.lstatSync(location).isDirectory())break
+        packages.add(key)
+        containers.add(folder)
+        if(name.startsWith('@'))containers.add(folder+'/'+name.split('/')[0])
+        const json=dependency(base+'/'+key+'/package.json')
+        if(json){
+         try{queue.push([key,JSON.parse(json)])}catch{ /* malformed manifests grant no edges */ }
+        }
+        break
+       }
+       if(!parent)break
+      }
+     }
     }
    }
   }
  }
  function dependency(name,dir=false){
-  const prefix=base+'/node_modules/'
   if(typeof name!=='string'||!name.startsWith(prefix))return
-  const parts=name.slice(prefix.length).split('/')
-  const key=parts.slice(0,parts[0].startsWith('@')?2:1).join('/')
-  if(!packages.has(key)||parts.some(p=>!/^@?[\w-][\w.-]*$/.test(p)||p.endsWith('.')||/^(node_modules|secrets?|credentials?|private)$/i.test(p)))return
+  const rel=name.slice(base.length+1)
+  if(dir&&containers.has(rel))return true
+  const parts=rel.split('/')
+  const start=parts.lastIndexOf('node_modules')+1
+  const end=start+(parts[start]?.startsWith('@')?2:1)
+  if(!packages.has(parts.slice(0,end).join('/'))||!parts.slice(end).every(safePart))return
   if(!dir&&!/\/(package\.json|[^/]+\.d\.[cm]?ts)$/.test(name))return
   const id=dir+' '+name
   if(probes.has(id))return probes.get(id)
   if(probes.size>=50000)throw Error('dependency probes')
   probes.set(id,undefined)
-  const location=path.join(root,'node_modules',...parts)
+  const location=path.join(root,...parts)
   if(!fs.existsSync(location)||fs.realpathSync.native(location)!==location)return
   if(dir){
    const valid=fs.lstatSync(location).isDirectory()

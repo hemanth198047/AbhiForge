@@ -14,13 +14,24 @@ export function Editor({file,text,run,dirty,locked}:{file:string,text:string,run
   let modified=false
   const protect=(event:BeforeUnloadEvent)=>{if(modified)event.preventDefault()}
   window.addEventListener('beforeunload',protect)
+  const currentTheme=()=>{
+   const explicit=document.documentElement.getAttribute('data-theme')
+   if(explicit==='dark')return 'vs-dark'
+   if(explicit==='light')return 'vs'
+   return matchMedia('(prefers-color-scheme:dark)').matches?'vs-dark':'vs'
+  }
   const ed=editor.create(host.current!,{value:text,language,ariaLabel:'Source editor',automaticLayout:true,
-   theme:matchMedia('(prefers-color-scheme:dark)').matches?'vs-dark':'vs',
+   theme:currentTheme(),
    minimap:{enabled:false},fontSize:15,scrollBeyondLastLine:false,links:false,wordWrap:'on',readOnly:locked})
+  const media=matchMedia('(prefers-color-scheme:dark)')
+  const syncTheme=()=>editor.setTheme(currentTheme())
+  media.addEventListener('change',syncTheme)
+  const observer=new MutationObserver(syncTheme)
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
   instance.current=ed
   ed.onDidChangeModelContent(()=>{modified=ed.getValue()!==text;dirty(modified)})
   ed.focus()
-  return ()=>{window.removeEventListener('beforeunload',protect);ed.dispose();instance.current=null}
+  return ()=>{media.removeEventListener('change',syncTheme);observer.disconnect();window.removeEventListener('beforeunload',protect);ed.dispose();instance.current=null}
  },[file,text])
  useEffect(()=>instance.current?.updateOptions({readOnly:locked}),[locked])
  return <div className="panel"><div className="canvas" ref={host}/>
@@ -29,17 +40,22 @@ export function Editor({file,text,run,dirty,locked}:{file:string,text:string,run
 }
 
 export type Output={command:string,text:string,code:string}
-export function ConsolePanel({result,commands,run,locked}:{result?:Output,commands:string[],run:Action,locked:boolean}){
+export function ConsolePanel({result,commands,run,locked,shellActive,isolated}:{result?:Output,commands:string[],run:Action,locked:boolean,shellActive?:boolean,isolated?:boolean}){
  const host=useRef<HTMLDivElement>(null)
  const term=useRef<Terminal|null>(null)
  const streamed=useRef(false)
+ const activeRef=useRef(!!shellActive)
+ useEffect(()=>{activeRef.current=!!shellActive},[shellActive])
  const [line,change]=useState('')
  useEffect(()=>{
-  const t=new Terminal({convertEol:true,disableStdin:true,screenReaderMode:true,theme:{background:'#162034'},fontSize:14})
+  const t=new Terminal({convertEol:true,disableStdin:false,screenReaderMode:true,theme:{background:'#162034'},fontSize:14})
   const fit=new FitAddon()
   t.loadAddon(fit)
   t.open(host.current!)
   term.current=t
+  t.onData(data=>{
+   if(activeRef.current)(window as any).forge.shellInput(data).catch(()=>{})
+  })
   const unsubscribe=(window as any).forge.terminal((text:string)=>{
    if(!streamed.current)t.writeln('›')
    streamed.current=true
@@ -47,7 +63,7 @@ export function ConsolePanel({result,commands,run,locked}:{result?:Output,comman
   })
   const resize=new ResizeObserver(()=>fit.fit())
   resize.observe(host.current!)
-  t.writeln('AbhiForge · Approved commands only')
+  t.writeln('AbhiForge · Approved commands or opt-in interactive shell')
   return ()=>{unsubscribe();resize.disconnect();t.dispose();term.current=null}
  },[])
  useEffect(()=>{
@@ -55,7 +71,8 @@ export function ConsolePanel({result,commands,run,locked}:{result?:Output,comman
  },[result])
  return <div className="panel">
  <div className="canvas terminal" ref={host}/>
- <div className="toolbar">{commands.map(c=><button key={c} disabled={locked} onClick={()=>change(c)}>{c}</button>)}</div>
+ <div className="toolbar">{commands.map(c=><button key={c} disabled={locked} onClick={()=>change(c)}>{c}</button>)}
+ {!isolated&&<button disabled={locked} onClick={()=>run(shellActive?'shellStop':'shellStart')}>{shellActive?'Stop interactive shell':'Start interactive shell'}</button>}</div>
  <header><input aria-label="Terminal command" value={line} disabled={locked} placeholder="Choose a command above" onChange={e=>change(e.target.value)}
  onKeyDown={e=>{if(e.key==='Enter'&&commands.includes(line))run('terminal',line)}}/>
  <button className="primary" disabled={locked||!commands.includes(line)} onClick={()=>run('terminal',line)}>Run command</button></header>

@@ -1,0 +1,80 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const live={skip:process.env.ABHIFORGE_DOCKER!=='1'}
+function fixture(){
+ const root=fs.mkdtempSync(path.resolve('.evidence-'))
+ const git=(...args)=>require('node:child_process').execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim()
+ git('init','--quiet')
+ git('config','user.name','Demo')
+ git('config','user.email','demo@example.invalid')
+ fs.writeFileSync(path.join(root,'demo.js'),'const x=1\n')
+ return {root,git}
+}
+test('Docker Git inspects, stages, commits only approved source and ignores hooks',live,async()=>{
+ const {root,git}=fixture()
+ const repo=require('./repository.cjs').isolated(new AbortController().signal)
+ const read=(dir,file)=>fs.readFileSync(path.join(dir,file),'utf8')
+ const change=(action,ok)=>repo.change(root,'demo.js',action,action==='commit'?'fixture':undefined,async()=>ok,read)
+ fs.writeFileSync(path.join(root,'.git/hooks/pre-commit'),'#!/bin/sh\nexit 1\n',{mode:0o755})
+ assert.match((await repo.inspect(root,'demo.js')).status,/demo.js/)
+ assert.equal(await change('stage',false),false)
+ assert.equal(git('diff','--cached','--name-only'),'')
+ assert.ok(await change('stage',true))
+ assert.equal(git('diff','--cached','--name-only'),'demo.js')
+ assert.ok(await change('commit',true))
+ assert.equal(git('log','-1','--format=%s'),'fixture')
+ fs.writeFileSync(path.join(root,'demo.js'),'const x=2\n')
+ assert.match((await repo.inspect(root,'demo.js')).changes,/x=2/)
+})
+test('Docker OpenCode uses the local budget for review and proposal',{skip:!process.env.ABHIFORGE_DOCKER_AI},async()=>{
+ const {root}=fixture()
+ const db=new(require('node:sqlite').DatabaseSync)(':memory:')
+ const ledger=require('./inference.cjs').ledger(db)
+ const review=instruction=>require('./engine.cjs').review('function add(a,b){return a-b}',new AbortController().signal,instruction,root,ledger,true)
+ assert.ok((await review()).length)
+ assert.match(await review('Fix add to return a plus b'),/a\s*\+\s*b/)
+ assert.ok(ledger.budget(root).attempts>=2)
+ ledger.configure(root,1)
+ await assert.rejects(review(),/limit reached/)
+})
+test('missing pins reject both isolated operations without host fallback',async t=>{
+ const {root}=fixture()
+ const db=new(require('node:sqlite').DatabaseSync)(':memory:')
+ const ledger=require('./inference.cjs').ledger(db)
+ const read=fs.readFileSync
+ t.mock.method(fs,'readFileSync',function(file,...args){
+  if(String(file).endsWith('docker-images.json'))throw Error('Missing fixture image')
+  return read.call(this,file,...args)
+ })
+ const signal=new AbortController().signal
+ await assert.rejects(require('./repository.cjs').isolated(signal).inspect(root,'demo.js'),/Missing fixture image/)
+ await assert.rejects(require('./engine.cjs').review('const x=1',signal,undefined,root,ledger,true),/Missing fixture image/)
+ assert.equal(ledger.budget(root).attempts,0)
+})
+test('desktop uses isolated Git and local OpenCode without applying a proposal',{skip:process.env.ABHIFORGE_DOCKER_AI!=='1'},async()=>{
+ const {root}=fixture()
+ const file=path.join(root,'demo.js'),source='function add(a,b){return a-b}\n'
+ fs.writeFileSync(file,source)
+ const app=await require('./launch-test.cjs').launch(root)
+ try{
+  await app.evaluate(({dialog},root)=>{
+   dialog.showOpenDialog=async()=>({filePaths:[root]})
+   dialog.showMessageBox=async()=>({response:1})
+  },root)
+  const page=await app.firstWindow()
+  const action=(a,v)=>page.evaluate(([a,v])=>window.forge.run(a,v),[a,v])
+  await page.getByRole('button',{name:'Open project',exact:true}).click()
+  await page.getByRole('button',{name:'Models',exact:true,disabled:false}).waitFor()
+  await action('permission','Restricted autonomous')
+  assert.equal((await action('isolation','on')).isolated,true)
+  await action('read','demo.js')
+  assert.match((await action('git')).git.status,/demo.js/)
+  await assert.rejects(action('terminal','git status'),/Host command blocked/)
+  assert.equal((await action('review')).status,'Review complete')
+  const proposal=await action('propose','Fix add to return a plus b')
+  assert.match(proposal.after,/a\s*\+\s*b/)
+  assert.equal(fs.readFileSync(file,'utf8'),source)
+  assert.ok(proposal.budget.attempts>=2)
+ }finally{await app.close()}
+})

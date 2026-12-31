@@ -38,3 +38,39 @@ async function catalog(){
  }catch{return {status:'Connection failed'}}
 }
 module.exports={catalog}
+
+const route=require('./free-route.cjs')
+async function freeInference(db,prompt,signal){
+ const send=prompt!==undefined
+ if(send)route.validatePrompt(prompt)
+ const options={redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(90000)])}
+ await route.verifyBuild()
+ const prices=await fetch('https://openrouter.ai/api/v1/models',{...options,cache:'no-store'})
+ if(!prices.ok)throw Error('Pricing lookup failed')
+ route.verifyPrice((await prices.json()).data)
+ await verifyListener()
+ signal.throwIfAborted()
+ const remote=new DatabaseSync(path.join(process.env.APPDATA,'FreeLLMAPI','freeapi.db'),{readOnly:true})
+ const now=Date.now()
+ try{
+  const allowance=route.quota(db,remote,now,send)
+  if(!send)return allowance
+ }finally{remote.close()}
+ const response=await fetch('http://127.0.0.1:31415/v1/chat/completions',{
+  ...options,method:'POST',headers:{Authorization:'Bearer '+unifiedKey(),'Content-Type':'application/json'},
+  body:JSON.stringify({model:route.model,messages:[{role:'user',content:prompt}],max_tokens:512,stream:false})
+ })
+ if(!response.ok){
+  if([402,403,429].includes(response.status)){
+   const retry=response.headers.get('retry-after')
+   const until=Number.isFinite(Number(retry))?Date.now()+Number(retry)*1000:Date.parse(retry)
+   db.prepare('UPDATE openrouter_attempts SET blockedUntil=? WHERE at=?').run(Math.max(Date.now()+86400000,until||0),now)
+  }
+  throw Error('Gateway HTTP '+response.status)
+ }
+ const result=await response.json()
+ const answer=result.choices?.[0]?.message?.content
+ if(![route.id,route.model].includes(result.model)||typeof answer!=='string'||!answer.trim()||answer.length>32000)throw Error('Unexpected gateway response')
+ return {answer,model:route.model}
+}
+module.exports.freeInference=freeInference

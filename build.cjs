@@ -6,5 +6,10 @@ function bundle(write=true){
   esbuild.buildSync({...common,entryPoints:['node_modules/monaco-editor/esm/vs/editor/editor.worker.js'],outfile:'dist/worker.js'})
  ]
 }
-if(require.main===module)bundle()
+if(require.main===module){
+ bundle()
+ const libs=require('./typescript-libs.cjs').libraries()
+ if(!libs.some(([name])=>name==='lib.es5.d.ts'))throw Error('Missing TypeScript standard library')
+ require('node:fs').writeFileSync('dist/typescript-libs.json',JSON.stringify(libs))
+}
 module.exports={bundle}

@@ -1,3 +1,5 @@
+const fs=require('node:fs')
+const path=require('node:path')
 const {risky}=require('./memory.cjs')
 const {createHash}=require('node:crypto')
 
@@ -8,17 +10,44 @@ function parseSkill(file,text){
  return {file,name:header[1],description:header[2],body:header[3].trim(),stamp:createHash('sha256').update(text).digest('hex')}
 }
 
-function skills(db,read){
+function listGlobal(globalDir){
+ if(!globalDir||!fs.existsSync(globalDir))return []
+ const items=[]
+ try{
+  for(const entry of fs.readdirSync(globalDir,{withFileTypes:true})){
+   if(!entry.isDirectory()||!/^[a-z0-9-]+$/i.test(entry.name))continue
+   const file=path.join(globalDir,entry.name,'SKILL.md')
+   try{
+    if(!fs.lstatSync(file).isFile())continue
+    items.push({...parseSkill('global:'+entry.name+'/SKILL.md',fs.readFileSync(file,'utf8')),global:true})
+   }catch{}
+   if(items.length>=25)break
+  }
+ }catch{}
+ return items
+}
+
+function skills(db,read,globalDir){
  db.exec('CREATE TABLE IF NOT EXISTS skill_grants(root TEXT,file TEXT,stamp TEXT,PRIMARY KEY(root,file))')
  const grants=db.prepare('SELECT file,stamp FROM skill_grants WHERE root=? ORDER BY file')
  function list(root,rows){
   const approved=new Map(grants.all(root).map(r=>[r.file,r.stamp]))
-  return rows.filter(r=>/(^|\/)SKILL\.md$/.test(r.file)).slice(0,50).map(({file})=>{
+  const local=rows.filter(r=>/(^|\/)SKILL\.md$/.test(r.file)).slice(0,50).map(({file})=>{
    try{
     const skill=parseSkill(file,read(root,file))
     return {...skill,enabled:approved.get(file)===skill.stamp}
    }catch{return {file,invalid:true}}
   })
+  const shared=listGlobal(globalDir).map(s=>({...s,enabled:approved.get(s.file)===s.stamp}))
+  return [...local,...shared]
+ }
+ function readSkill(root,file){
+  if(file.startsWith('global:')&&globalDir){
+   const name=file.slice('global:'.length,-'/SKILL.md'.length)
+   if(!/^[a-z0-9-]+$/i.test(name))throw Error('Invalid global skill')
+   return fs.readFileSync(path.join(globalDir,name,'SKILL.md'),'utf8')
+  }
+  return read(root,file)
  }
  async function change(root,rows,request,approve){
   const {file,stamp,enable}=JSON.parse(request)
@@ -29,7 +58,7 @@ function skills(db,read){
   const skill=list(root,rows).find(s=>s.file===file&&!s.invalid&&s.stamp===stamp)
   if(!skill||enable!==true)throw Error('Skill changed or invalid. Reindex before enabling.')
   if(await approve('Enable project skill?',file+'\nMay influence local generated edits. No tools or commands granted.\n\n'+skill.body)){
-   if(parseSkill(file,read(root,file)).stamp!==stamp)throw Error('Skill changed during review')
+   if(parseSkill(file,readSkill(root,file)).stamp!==stamp)throw Error('Skill changed during review')
    db.prepare('INSERT OR REPLACE INTO skill_grants VALUES(?,?,?)').run(root,file,stamp)
   }
  }

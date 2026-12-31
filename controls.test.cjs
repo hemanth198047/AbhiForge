@@ -28,11 +28,20 @@ test('retention is per project and git is command gated',()=>{
  for(let i=0;i<1002;i++)log.log('demo','git','Completed')
  assert.equal(db.prepare('SELECT count(*) n FROM audit').get().n,1001)
  assert.equal(log.list('demo').length,100)
- for(const name of ['git','stage','commit']){
+ for(const name of ['git','stage','unstage','branch','commit']){
   assert.equal(allowed(levels[1],name),false)
   assert.equal(allowed(levels[2],name),true)
  }
+ assert.equal(allowed(levels[0],'benchmark'),false)
+ assert.equal(allowed(levels[2],'benchmark'),true)
+ assert.ok(require('./git-bin.cjs').findGit())
  db.close()
+})
+
+test('git branch validation and unstage reject unsafe inputs',async()=>{
+ const repo=require('./repository.cjs')
+ await assert.rejects(repo.change(process.cwd(),'a.js','branch',{name:'bad..name',create:true},async()=>true,()=>''),/Invalid branch name/)
+ await assert.rejects(repo.change(process.cwd(),'a.js','branch',{name:'-flag',create:false},async()=>true,()=>''),/Invalid branch name/)
 })
 
 test('terminal forwards process output while retaining exit status',async()=>{
