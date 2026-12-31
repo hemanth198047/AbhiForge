@@ -84,6 +84,40 @@ test('update rollback manager snapshots, detects tampering and restores with saf
  }
 })
 
+test('update rollback restores previous executable alongside database with hash checks', async () => {
+ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'abhiforge-rb-exe-'))
+ const dbPath = path.join(dir, 'sessions.sqlite')
+ const exePath = path.join(dir, 'AbhiForge.exe')
+ try {
+  let db = new DatabaseSync(dbPath)
+  db.exec('CREATE TABLE notes(root TEXT PRIMARY KEY, text TEXT)')
+  db.prepare('INSERT INTO notes VALUES(?,?)').run('demo', 'v0.7.0')
+  db.close()
+  fs.writeFileSync(exePath, 'OLD-EXE-BYTES-v0.7.0')
+  const rb = require('./update-rollback.cjs').rollbackManager(dir)
+  const snap = rb.createSnapshot({ currentVersion: '0.7.0', dbPath, currentExePath: exePath, reason: 'pre-upgrade' })
+  assert.equal(rb.list()[0].exeIntact, true)
+
+  fs.writeFileSync(exePath, 'BROKEN-EXE-BYTES-v0.8.0')
+  db = new DatabaseSync(dbPath)
+  db.prepare('UPDATE notes SET text=? WHERE root=?').run('v0.8.0', 'demo')
+  db.close()
+
+  const res = await rb.restore({ id: snap.id, dbPath, restoreExePath: exePath, approve: async () => true })
+  assert.equal(res.restored, true)
+  assert.equal(res.exeRestored, true)
+  assert.equal(fs.readFileSync(exePath, 'utf8'), 'OLD-EXE-BYTES-v0.7.0')
+  assert.equal(fs.readFileSync(res.exeSafety, 'utf8'), 'BROKEN-EXE-BYTES-v0.8.0')
+
+  // Tampered executable backup must fail closed.
+  fs.writeFileSync(path.join(dir, 'rollback', snap.exe.file), 'TAMPERED')
+  assert.equal(rb.list()[0].exeIntact, false)
+  await assert.rejects(rb.restore({ id: snap.id, dbPath, restoreExePath: exePath, approve: async () => true }), /executable hash mismatch/)
+ } finally {
+  fs.rmSync(dir, { recursive: true, force: true })
+ }
+})
+
 test('simulateRouting traces local selection, ZERO_COST blocks and exhausted quotas', () => {
  const { simulateRouting } = require('./routing.cjs')
  const res = simulateRouting({

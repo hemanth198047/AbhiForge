@@ -382,10 +382,10 @@ app.whenReady().then(()=>{
   })
  }
  if(action==='createRollback'){
-  rollbackResult=rollbackMod.createSnapshot({currentVersion:app.getVersion(),dbPath,reason:'manual'})
+  rollbackResult=rollbackMod.createSnapshot({currentVersion:app.getVersion(),dbPath,currentExePath:app.isPackaged?app.getPath('exe'):undefined,reason:'manual'})
  }
  if(action==='restoreRollback'){
-  rollbackResult=await rollbackMod.restore({id:String(value||''),dbPath,approve})
+  rollbackResult=await rollbackMod.restore({id:String(value||''),dbPath,restoreExePath:app.isPackaged?app.getPath('exe'):undefined,approve})
   if(rollbackResult?.restored)app.relaunch(),app.quit()
  }
  if(action==='simulateRoute'){

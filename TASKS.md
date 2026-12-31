@@ -53,10 +53,10 @@
 - [x] Completed Phases 66–73 implementation & tests (`providers.cjs` onboarding/capability probes/readiness, `quota-manager.cjs` ZERO_COST failover & handoff, `mcp-client.cjs` real stdio discovery/execution, `planning.cjs` task `dependsOn` UI & handoffs, `visual-loop.cjs` vision critique & bounded UI remediation, `task-recovery.cjs` persistent agent run resume/dismiss, `exec-benchmarks.cjs` executable coding benchmarks, `perf.cjs` + `scripts/perf-report.mjs`, `update-manifest.cjs` signed HTTPS validator).
 - [x] Packaged and verified `release/phase66` (`131895996` bytes, SHA-256 `92547DA7F4ACD5625FCC623D01413B4AF6DC1AC9A65FEC09C10B6E8C84B22D4E`, `release.test.cjs` 2/2, packaged `acceptance.cjs --controls` passed); pruned `release/phase65`.
 - [x] Committed locally and tagged `phase-66` (pushed, CI run `52941848887` passed).
-- [x] Committed locally and tagged `phase-67` (pushed, CI run `52945067419` passed).
-- [x] Completed update download/staging/approval-gated install (`auto-updater.cjs`), SHA-256-verified rollback snapshots & restore (`update-rollback.cjs`), and zero-token **AI routing simulator** UI (`routing.cjs`, `resources.tsx`), tested 14/14 in `phase68.test.cjs` + `release-gates.test.cjs` + `phases.test.cjs`.
-- [ ] Production CA code signing, timestamping, and live positive signed upgrade run (external: requires purchased CA code-signing certificate with private key).
-- [ ] Windows Sandbox mid-NSIS interrupted-upgrade lifecycle (external: requires Windows Sandbox/Hyper-V enabled host).
+- [x] Completed application-level DB + executable rollback (`update-rollback.cjs`), final `release/phase68` Windows x64 installer (`131900019` bytes, SHA-256 `6E4E4C3AF2BFEA02294E44EAF756AD4C501F1169213CF6A628BB17EBB8076148`), full 64/64 offline regression, packaged `acceptance.cjs --controls`, and `docs/RELEASE_CHECKLIST.md` (`MASTER_PROMPT.md` §34 audit).
+- [x] Committed locally and tagged `phase-68` (pushed, CI run `52951321783` passed; final follow-up committed locally as `phase-68-final`).
+- [ ] Production CA code signing, timestamping, and live signed HTTPS update feed deployment (external: requires purchased CA certificate + HTTPS release hosting).
+- [ ] Windows Sandbox mid-NSIS interrupted-upgrade lifecycle & production release publishing (external: requires Sandbox/Hyper-V host + signed installer).
 - [ ] Independent OpenRouter billing/usage check (external: confirm `$0.00` in your OpenRouter dashboard).
 - [ ] Formal legal counsel sign-off only if ever reversing the decision to keep OpenCode 1.19.6 excluded.
 
