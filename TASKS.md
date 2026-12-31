@@ -52,10 +52,11 @@
 - [x] Committed locally and tagged `phase-65` (pushed, CI run `52933539467` passed).
 - [x] Completed Phases 66–73 implementation & tests (`providers.cjs` onboarding/capability probes/readiness, `quota-manager.cjs` ZERO_COST failover & handoff, `mcp-client.cjs` real stdio discovery/execution, `planning.cjs` task `dependsOn` UI & handoffs, `visual-loop.cjs` vision critique & bounded UI remediation, `task-recovery.cjs` persistent agent run resume/dismiss, `exec-benchmarks.cjs` executable coding benchmarks, `perf.cjs` + `scripts/perf-report.mjs`, `update-manifest.cjs` signed HTTPS validator).
 - [x] Packaged and verified `release/phase66` (`131895996` bytes, SHA-256 `92547DA7F4ACD5625FCC623D01413B4AF6DC1AC9A65FEC09C10B6E8C84B22D4E`, `release.test.cjs` 2/2, packaged `acceptance.cjs --controls` passed); pruned `release/phase65`.
-- [x] Committed locally and tagged `phase-66` (not pushed).
-- [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
-- [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
-- [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling (currently excluded).
-- [ ] Independent OpenRouter billing/usage check outside local FreeLLMAPI gateway history.
+- [x] Committed locally and tagged `phase-66` (pushed, CI run `52941848887` passed).
+- [x] Implemented signed HTTPS update feed client (`auto-updater.cjs`), signed feed generator (`scripts/generate-update-feed.ps1`), **Check signed updates** UI in **System**, `release-gates.test.cjs` (update feed rejection/acceptance, interrupted SQLite write crash rollback, OpenCode exclusion), formal exclusion decision in `NOTICE_REVIEW.md`, and upgraded CI lifecycle test (clean install, profile retention across reinstall/upgrade and uninstall).
+- [ ] Windows Sandbox mid-NSIS interrupted-upgrade lifecycle (external: requires Windows Sandbox/Hyper-V enabled host).
+- [ ] Positive code signing with trusted CA certificate & signed live upgrade test (external: requires purchased CA code-signing certificate with private key).
+- [ ] Independent OpenRouter billing/usage check (external: confirm `$0.00` in your OpenRouter dashboard).
+- [ ] Formal legal counsel sign-off only if ever reversing the decision to keep OpenCode 1.19.6 excluded.
 
 See PROJECT_STATE.md and TEST_STATUS.md for completed work and test evidence.

@@ -219,7 +219,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let attempt=1,diagnostics,exportedDiagnostics,perfReport,execBenchResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
+ let attempt=1,diagnostics,exportedDiagnostics,updateCheck,perfReport,execBenchResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -352,6 +352,13 @@ app.whenReady().then(()=>{
   })
   state.execBenchmark=execBenchResult
   save()
+ }
+ if(action==='checkUpdates'){
+  updateCheck=await require('./auto-updater.cjs').checkUpdateFeed({
+   feedUrl:process.env.ABHIFORGE_UPDATE_FEED_URL||'',
+   currentVersion:app.getVersion(),
+   expectedSignerSha256:process.env.ABHIFORGE_SIGNER_SHA256||''
+  })
  }
  if(action==='perfCheck'){
   perfReport=perfMod.measure({db,vectors,root:state.root,indexStats:state.root?index.snapshot(state.root):null})
@@ -895,7 +902,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,execBenchResult,perfReport,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
+ return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,execBenchResult,perfReport,updateCheck,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

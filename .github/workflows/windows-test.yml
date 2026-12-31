@@ -42,7 +42,7 @@ jobs:
       - name: Run offline unit tests
         shell: pwsh
         run: |
-          node --test phases.test.cjs workstation.test.cjs deep.test.cjs controls.test.cjs inference.test.cjs memory.test.cjs ranges.test.cjs free-route.test.cjs opencode-budget.test.cjs skills.test.cjs checkpoints.test.cjs scripts/check-project.test.mjs scripts/browser-check.test.mjs
+          node --test release-gates.test.cjs phases.test.cjs workstation.test.cjs deep.test.cjs controls.test.cjs inference.test.cjs memory.test.cjs ranges.test.cjs free-route.test.cjs opencode-budget.test.cjs skills.test.cjs checkpoints.test.cjs scripts/check-project.test.mjs scripts/browser-check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test --test-name-pattern="static findings|only current eligible|task and repair|repair stops|multi-language|pair rejects|one failed task|stale sources|eight jobs|unchanged retry|temporary retry|cancellation interrupts|combined retry" quality.test.cjs team.test.cjs planning.test.cjs scheduler.test.cjs
 
@@ -63,23 +63,33 @@ jobs:
           $env:ABHIFORGE_TEST_RELEASE = "release/$env:ABHIFORGE_CI_PHASE"
           node --test --test-name-pattern="^packaged " release.test.cjs
 
-      - name: Disposable installer smoke (silent install to runner temp and uninstall)
+      - name: Disposable installer lifecycle smoke (clean install, profile retention, upgrade/reinstall, uninstall)
         shell: pwsh
         run: |
           $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
           $setup = Join-Path "release/$env:ABHIFORGE_CI_PHASE" "AbhiForge-$version-x64-Setup.exe"
           $installDir = Join-Path $env:RUNNER_TEMP "abhiforge-ci-install"
           $p = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Installer exited with code $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) { throw "Clean installer exited with code $($p.ExitCode)" }
           $exe = Join-Path $installDir "AbhiForge.exe"
           if (-not (Test-Path -LiteralPath $exe)) { throw "Installed executable missing at $exe" }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir "resources\runtime-notices.txt"))) { throw "Runtime notices missing" }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir "resources\renderer-notices.txt"))) { throw "Renderer notices missing" }
+          $profileDir = Join-Path $env:APPDATA "AbhiForge"
+          New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+          $marker = Join-Path $profileDir "ci-lifecycle-marker.txt"
+          "retained-across-upgrade-and-uninstall" | Set-Content -LiteralPath $marker -Encoding utf8
+          $p2 = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
+          if ($p2.ExitCode -ne 0) { throw "Reinstall/upgrade exited with code $($p2.ExitCode)" }
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Executable missing after reinstall" }
+          if ((Get-Content -Raw -LiteralPath $marker).Trim() -ne "retained-across-upgrade-and-uninstall") { throw "Profile marker lost during upgrade" }
           $uninst = Join-Path $installDir "Uninstall AbhiForge.exe"
           if (-not (Test-Path -LiteralPath $uninst)) { throw "Uninstaller missing" }
           $u = Start-Process -FilePath $uninst -ArgumentList "/S", "_?=$installDir" -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "Uninstaller exited with code $($u.ExitCode)" }
           if (Test-Path -LiteralPath $exe) { throw "Installed executable still present after uninstall" }
+          if ((Get-Content -Raw -LiteralPath $marker).Trim() -ne "retained-across-upgrade-and-uninstall") { throw "Profile marker lost during uninstall" }
+          Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
 
       - name: Upload release inventories and notices
         if: always()

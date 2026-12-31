@@ -12,3 +12,9 @@ The archive contains 173 runtime package manifests. The renderer rebuild matches
 OpenCode SHA-256 is 9a735720499bfaed8fc62db6f45123aebff929f33af885038068e8068da51cf5. Host OpenCode is an optional, locally provisioned tool. Docker images are built separately and are outside the Windows installer inventory. Do not distribute them based on this review.
 
 The build hook in scripts/bundle-notices.cjs checks the archive and embeds notices before NSIS packaging. The three supplements are version-specific. An unrecognized package missing a notice stops packaging. The development lockfile inventory still lists OpenCode. It is distinct from the shipped runtime inventory. Automated checks establish notice presence and byte equality. They do not certify legal compliance for every component.
+
+## Distribution Decision (Phase 67)
+
+- **Decision:** Keep `opencode-windows-x64` 1.19.6 **permanently excluded** from the Windows installer and `app.asar` (enforced by `release.test.cjs` and `release-gates.test.cjs`).
+- **Basis:** The npm tarball contains only `package.json` and `bin/opencode.exe` without embedded third-party component notices. Until upstream distributes complete embedded notices and formal legal counsel approves redistribution, OpenCode remains an optional user-provisioned local tool (`node opencode-path.cjs`).
+- **Disclaimer:** This document records technical verification evidence and is not a legal opinion.
