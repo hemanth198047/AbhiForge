@@ -23,6 +23,7 @@ export type Resources={
  readiness?:{at:number,localOllama:{ready:boolean,verifiedModels:string[]},freeLlmApi:{status:string},providersConfigured:{id:string,name:string,local:boolean}[],totalAdapters:number}
  quotaTotals?:{requests:number,tokens:number,spendUsd:number,routes:{canonicalKey:string,provider:string,model:string,costTier:string,enabled:boolean,minute:{used:number,limit:number,remaining:number|null},daily:{used:number,limit:number,remaining:number|null,resetAt:number|null},spendUsd:number}[]}
  failoverResult?:{text:string,canonicalKey:string,handoffUsed:boolean}
+ simulation?:{task:{complexity:string,language:string,mode:string,privacySensitive:boolean,requiresTools:boolean,requiresVision:boolean},profile:string,selectedModel:string|null,reason:string,trace:{route:string,costTier:string,decision:string,reason:string}[]}
  providerAnswer?:{provider:string,model:string,text:string}
  gateway?:{enabled:boolean,status:string,total?:number,available?:number,verifiedAt?:number,entries?:{name:string,available:boolean,context:number}[]}
 }
@@ -49,6 +50,9 @@ export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v
  const [qTier,setQTier]=useState('verified-free')
  const [qRpm,setQRpm]=useState('10')
  const [qRpd,setQRpd]=useState('50')
+ const [simPrompt,setSimPrompt]=useState('')
+ const [simMode,setSimMode]=useState('BUILD')
+ const [simProfile,setSimProfile]=useState('Balanced')
  const entries=s.gateway?.entries?.filter(m=>m.name.toLowerCase().includes(filter.toLowerCase()))||[]
  return <article>
  <header><h2>Free AI Resource Hub</h2><button disabled={busy} onClick={()=>run('resources')}>Scan Ollama</button></header>
@@ -105,6 +109,14 @@ export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v
  <label>RPM limit<input type="number" min="0" value={qRpm} onChange={e=>setQRpm(e.target.value)}/></label>
  <label>RPD limit<input type="number" min="0" value={qRpd} onChange={e=>setQRpd(e.target.value)}/></label>
  <button disabled={busy||!provModel.trim()} onClick={()=>run('quotaSet',JSON.stringify({provider:provId,model:provModel.trim(),costTier:qTier,rpmLimit:Number(qRpm),rpdLimit:Number(qRpd)}))}>Register quota rule</button></details>
+ <details><summary>AI routing simulator</summary>
+ <p>Preview how a request is classified and routed under ZERO_COST and active quotas. Uses zero tokens.</p>
+ <label>Sample prompt<textarea maxLength={1000} value={simPrompt} onChange={e=>setSimPrompt(e.target.value)} placeholder="Describe a sample task to simulate routing"/></label>
+ <label>Mode<select value={simMode} onChange={e=>setSimMode(e.target.value)}>{['ASK','PLAN','BUILD','DEBUG','REVIEW','DESIGN','TEST','ARCHITECT','SECURITY','AUTONOMOUS'].map(m=><option key={m}>{m}</option>)}</select></label>
+ <label>Profile<select value={simProfile} onChange={e=>setSimProfile(e.target.value)}>{(s.profiles||Object.keys(explanation)).map(p=><option key={p}>{p}</option>)}</select></label>
+ <button disabled={busy||!simPrompt.trim()} onClick={()=>run('simulateRoute',JSON.stringify({prompt:simPrompt,mode:simMode,profile:simProfile,zeroCost:true}))}>Simulate routing</button>
+ {s.simulation&&<div><p>Task: {s.simulation.task.complexity} complexity · {s.simulation.task.language} · Selected: <b>{s.simulation.selectedModel||'none'}</b> ({s.simulation.reason})</p>
+ {s.simulation.trace.map((t,i)=><div className="event" key={i}><b>{t.route}</b><div>{t.costTier} · {t.decision}</div><div>{t.reason}</div></div>)}</div>}</details>
  {s.providerCatalog&&<details><summary>Provider discovery catalog ({s.providerCatalog.length})</summary><p>Unknown or unverified providers remain blocked in zero-cost mode.</p>{s.providerCatalog.map(p=><div className="event" key={p.id}><b>{p.name}</b><div>{p.status} · {p.cost} · Confidence {p.confidence}</div><div>{p.auth} · {p.retention}</div></div>)}</details>}
  <h2>FreeLLMAPI · {s.gateway?.status}</h2>
  <p>Only OpenRouter liquid/lfm-3-1.7b:free is eligible for questions. Catalog availability alone does not qualify a model.</p>

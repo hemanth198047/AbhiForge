@@ -59,6 +59,9 @@ app.whenReady().then(()=>{
  const runStore=require('./task-recovery.cjs').taskRecovery(db)
  const execBenchMod=require('./exec-benchmarks.cjs')
  const perfMod=require('./perf.cjs')
+ const updaterMod=require('./auto-updater.cjs')
+ const dbPath=path.join(app.getPath('userData'),'sessions.sqlite')
+ const rollbackMod=require('./update-rollback.cjs').rollbackManager(app.getPath('userData'))
  db.exec('CREATE TABLE IF NOT EXISTS model_pins(name TEXT PRIMARY KEY, digest TEXT, approved_at INTEGER)')
  db.exec('CREATE TABLE IF NOT EXISTS project_policies(root TEXT PRIMARY KEY, policy TEXT)')
  let activeShell=null,activePreview=null
@@ -133,7 +136,7 @@ app.whenReady().then(()=>{
  const routeInfo=routingMod.chooseModel(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing||'Manual',routingMod.classifyTask('',state.file||'',activeMode))
  const model=routeInfo.model||(models[0]||'')
  const localModelList=await inference.listAllLocal().catch(()=>[])
- return {...state,mode:activeMode,localModelList:localModelList.map(m=>m.name),interruptedRun:runStore.latestInterrupted(state.root),quotaTotals:quotaMod.totals(),providerGuides:providersMod.registrationGuides,shellActive:!!activeShell,previewUrl:activePreview?.url||null,numCtx:state.numCtx||4096,numPredict:state.numPredict||1600,providers:vault.listStatus(),userPins:db.prepare('SELECT name,digest,approved_at FROM model_pins ORDER BY name').all(),modes:modesMod.modes.map(({id,label,writes})=>({id,label,writes})),templates:modesMod.templates,dataPolicy:getPolicy(state.root),dataPolicies:securityMod.policies,routeReason:routeInfo.reason,profiles:Object.keys(routingMod.profiles),profileDescriptions:routingMod.profiles,providerCatalog:routingMod.providerCatalog,recommendedModels:routingMod.recommendedLocalModels,recentProjects:listProjects().map(p=>({root:p.root,name:p.name})),tokenSavings:routingMod.estimateTokensSaved({cachedTokens:state.cachedTokens||0,excludedBytes:state.excludedBytes||0,compactedChars:state.compactedChars||0}),checkpointHistory:history.list(state),isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...(isolationEnabled()?require('./isolation.cjs').runtimes:commands).keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ return {...state,rollbackSnapshots:rollbackMod.list(),mode:activeMode,localModelList:localModelList.map(m=>m.name),interruptedRun:runStore.latestInterrupted(state.root),quotaTotals:quotaMod.totals(),providerGuides:providersMod.registrationGuides,shellActive:!!activeShell,previewUrl:activePreview?.url||null,numCtx:state.numCtx||4096,numPredict:state.numPredict||1600,providers:vault.listStatus(),userPins:db.prepare('SELECT name,digest,approved_at FROM model_pins ORDER BY name').all(),modes:modesMod.modes.map(({id,label,writes})=>({id,label,writes})),templates:modesMod.templates,dataPolicy:getPolicy(state.root),dataPolicies:securityMod.policies,routeReason:routeInfo.reason,profiles:Object.keys(routingMod.profiles),profileDescriptions:routingMod.profiles,providerCatalog:routingMod.providerCatalog,recommendedModels:routingMod.recommendedLocalModels,recentProjects:listProjects().map(p=>({root:p.root,name:p.name})),tokenSavings:routingMod.estimateTokensSaved({cachedTokens:state.cachedTokens||0,excludedBytes:state.excludedBytes||0,compactedChars:state.compactedChars||0}),checkpointHistory:history.list(state),isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...(isolationEnabled()?require('./isolation.cjs').runtimes:commands).keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model},repairing=false){
  const instruction=prompt
@@ -219,7 +222,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let attempt=1,diagnostics,exportedDiagnostics,updateCheck,perfReport,execBenchResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
+ let attempt=1,diagnostics,exportedDiagnostics,updateCheck,stagedUpdate,installResult,rollbackResult,simulation,perfReport,execBenchResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -354,10 +357,44 @@ app.whenReady().then(()=>{
   save()
  }
  if(action==='checkUpdates'){
-  updateCheck=await require('./auto-updater.cjs').checkUpdateFeed({
+  updateCheck=await updaterMod.checkUpdateFeed({
    feedUrl:process.env.ABHIFORGE_UPDATE_FEED_URL||'',
    currentVersion:app.getVersion(),
    expectedSignerSha256:process.env.ABHIFORGE_SIGNER_SHA256||''
+  })
+ }
+ if(action==='stageUpdate'){
+  rollbackMod.createSnapshot({currentVersion:app.getVersion(),dbPath,reason:'pre-update-stage'})
+  stagedUpdate=await updaterMod.downloadAndStageUpdate({
+   feedUrl:process.env.ABHIFORGE_UPDATE_FEED_URL||'',
+   currentVersion:app.getVersion(),
+   expectedSignerSha256:process.env.ABHIFORGE_SIGNER_SHA256||'',
+   stagingDir:path.join(app.getPath('userData'),'updates')
+  })
+ }
+ if(action==='installUpdate'){
+  rollbackMod.createSnapshot({currentVersion:app.getVersion(),dbPath,reason:'pre-update-install'})
+  installResult=await updaterMod.installStagedUpdate({
+   installedExe:app.getPath('exe'),
+   stagedInstaller:String(value||''),
+   expectedSignerSha256:process.env.ABHIFORGE_SIGNER_SHA256||'',
+   approve
+  })
+ }
+ if(action==='createRollback'){
+  rollbackResult=rollbackMod.createSnapshot({currentVersion:app.getVersion(),dbPath,reason:'manual'})
+ }
+ if(action==='restoreRollback'){
+  rollbackResult=await rollbackMod.restore({id:String(value||''),dbPath,approve})
+  if(rollbackResult?.restored)app.relaunch(),app.quit()
+ }
+ if(action==='simulateRoute'){
+  const spec=JSON.parse(value||'{}')
+  const available=await installed().catch(()=>[])
+  simulation=routingMod.simulateRouting({
+   prompt:String(spec.prompt||''),file:state.file||'',mode:spec.mode||state.mode||'BUILD',
+   profile:spec.profile||state.routing||'Balanced',availableModels:available,
+   zeroCost:spec.zeroCost!==false,quotaRoutes:quotaMod.listAll()
   })
  }
  if(action==='perfCheck'){
@@ -902,7 +939,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,execBenchResult,perfReport,updateCheck,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
+ return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,execBenchResult,perfReport,updateCheck,stagedUpdate,installResult,rollbackResult,simulation,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

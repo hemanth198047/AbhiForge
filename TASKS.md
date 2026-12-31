@@ -53,9 +53,10 @@
 - [x] Completed Phases 66–73 implementation & tests (`providers.cjs` onboarding/capability probes/readiness, `quota-manager.cjs` ZERO_COST failover & handoff, `mcp-client.cjs` real stdio discovery/execution, `planning.cjs` task `dependsOn` UI & handoffs, `visual-loop.cjs` vision critique & bounded UI remediation, `task-recovery.cjs` persistent agent run resume/dismiss, `exec-benchmarks.cjs` executable coding benchmarks, `perf.cjs` + `scripts/perf-report.mjs`, `update-manifest.cjs` signed HTTPS validator).
 - [x] Packaged and verified `release/phase66` (`131895996` bytes, SHA-256 `92547DA7F4ACD5625FCC623D01413B4AF6DC1AC9A65FEC09C10B6E8C84B22D4E`, `release.test.cjs` 2/2, packaged `acceptance.cjs --controls` passed); pruned `release/phase65`.
 - [x] Committed locally and tagged `phase-66` (pushed, CI run `52941848887` passed).
-- [x] Implemented signed HTTPS update feed client (`auto-updater.cjs`), signed feed generator (`scripts/generate-update-feed.ps1`), **Check signed updates** UI in **System**, `release-gates.test.cjs` (update feed rejection/acceptance, interrupted SQLite write crash rollback, OpenCode exclusion), formal exclusion decision in `NOTICE_REVIEW.md`, and upgraded CI lifecycle test (clean install, profile retention across reinstall/upgrade and uninstall).
+- [x] Committed locally and tagged `phase-67` (pushed, CI run `52945067419` passed).
+- [x] Completed update download/staging/approval-gated install (`auto-updater.cjs`), SHA-256-verified rollback snapshots & restore (`update-rollback.cjs`), and zero-token **AI routing simulator** UI (`routing.cjs`, `resources.tsx`), tested 14/14 in `phase68.test.cjs` + `release-gates.test.cjs` + `phases.test.cjs`.
+- [ ] Production CA code signing, timestamping, and live positive signed upgrade run (external: requires purchased CA code-signing certificate with private key).
 - [ ] Windows Sandbox mid-NSIS interrupted-upgrade lifecycle (external: requires Windows Sandbox/Hyper-V enabled host).
-- [ ] Positive code signing with trusted CA certificate & signed live upgrade test (external: requires purchased CA code-signing certificate with private key).
 - [ ] Independent OpenRouter billing/usage check (external: confirm `$0.00` in your OpenRouter dashboard).
 - [ ] Formal legal counsel sign-off only if ever reversing the decision to keep OpenCode 1.19.6 excluded.
 

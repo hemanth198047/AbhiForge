@@ -111,4 +111,25 @@ function estimateTokensSaved({ cachedTokens = 0, excludedBytes = 0, compactedCha
  return { cachedTokens, fromExcluded, fromCompacted, totalEstimated: cachedTokens + fromExcluded + fromCompacted }
 }
 
-module.exports = { profiles, providerCatalog, recommendedLocalModels, classifyTask, chooseModel, compactMessages, estimateTokensSaved }
+function simulateRouting({ prompt, file = '', mode = 'BUILD', profile = 'Balanced', availableModels = [], zeroCost = true, quotaRoutes = [] }) {
+ const task = classifyTask(prompt, file, mode)
+ const picked = chooseModel(availableModels, availableModels[0] || '', profile, task)
+ const trace = []
+ for (const cand of picked.candidates) {
+  trace.push({ route: 'ollama:' + cand, costTier: 'local', decision: cand === picked.model ? 'selected' : 'fallback', reason: cand === picked.model ? picked.reason : 'Backup local route on retryable error.' })
+ }
+ for (const q of quotaRoutes) {
+  if (zeroCost && !['local', 'verified-free'].includes(q.costTier)) {
+   trace.push({ route: q.canonicalKey, costTier: q.costTier, decision: 'blocked', reason: 'Blocked under ZERO_COST policy.' })
+  } else if (q.daily?.limit && q.daily.remaining <= 0) {
+   trace.push({ route: q.canonicalKey, costTier: q.costTier, decision: 'skipped', reason: 'Daily quota exhausted.' })
+  } else if (!q.enabled) {
+   trace.push({ route: q.canonicalKey, costTier: q.costTier, decision: 'skipped', reason: 'Route disabled.' })
+  } else if (!trace.some(t => t.route === q.canonicalKey)) {
+   trace.push({ route: q.canonicalKey, costTier: q.costTier, decision: 'eligible', reason: 'Eligible under current quota & cost policy.' })
+  }
+ }
+ return { task, profile, selectedModel: picked.model || null, reason: picked.reason, trace }
+}
+
+module.exports = { profiles, providerCatalog, recommendedLocalModels, classifyTask, chooseModel, simulateRouting, compactMessages, estimateTokensSaved }
