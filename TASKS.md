@@ -41,14 +41,15 @@
 ## Still open / blocked externally
 
 - [x] Non-Ollama packaged regression suite passed on `release/phase64` (`interaction`, `isolation`, `journey`, `migration` with GPU compositing, `browser-check`, `gradle-check`, `free-route` incl. live desktop cancellation, `Docker Git`, `controls`, `checkpoints`, `workstation`, `deep`).
-- [x] Added `.github/workflows/windows-test.yml` for disposable `windows-latest` CI builds, offline tests, unsigned artifact checks, and silent install/uninstall smoke testing.
+- [x] Added and ran `.github/workflows/windows-test.yml` on GitHub Actions (`windows-latest` run `52913811440` passed in 3m13s).
+- [x] Pulled pinned Ollama models (`llama3.2:1b`, `qwen2.5-coder:14b`) and passed live-Ollama packaged tests (`automatic`, `discovery`, `eight-desktop`, full packaged `acceptance.cjs` with `axe` `[]` at 1150/390 px).
 - [x] Pruned 696+ stale `.evidence-*` dirs and 17 obsolete `release/*` directories (kept `0.5.0` baseline and `phase64`).
-- [x] Committed working tree locally and tagged `phase-64` (not pushed).
-- [ ] Re-run live-Ollama packaged tests (`automatic`, `discovery`, `Docker OpenCode`, `eight-desktop`, `acceptance --gateway`) once Ollama is restored/running locally.
-- [ ] Push branch/workflow to GitHub to run `.github/workflows/windows-test.yml` (requires explicit push authorization).
+- [x] Committed working tree locally and tagged `phase-64`; pushed `main` (`f8a7132`) and tag `phase-64`.
+- [ ] Re-run the 3 `docker-tools.test.cjs` live tests (Docker OpenCode & isolated desktop) once Docker Desktop is running locally (`docker.exe` absent after host restart).
+- [ ] Run `acceptance.cjs --gateway` once FreeLLMAPI Desktop is running on port `31415`.
 - [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
 - [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
-- [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling.
+- [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling (currently excluded).
 - [ ] Independent OpenRouter billing/usage check outside local FreeLLMAPI gateway history.
 
 See PROJECT_STATE.md and TEST_STATUS.md for completed work and test evidence.
