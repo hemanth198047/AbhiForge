@@ -43,10 +43,12 @@
 - [x] Non-Ollama packaged regression suite passed on `release/phase64` (`interaction`, `isolation`, `journey`, `migration` with GPU compositing, `browser-check`, `gradle-check`, `free-route` incl. live desktop cancellation, `Docker Git`, `controls`, `checkpoints`, `workstation`, `deep`).
 - [x] Added and ran `.github/workflows/windows-test.yml` on GitHub Actions (`windows-latest` run `52913811440` passed in 3m13s).
 - [x] Pulled pinned Ollama models (`llama3.2:1b`, `qwen2.5-coder:14b`) and passed live-Ollama packaged tests (`automatic`, `discovery`, `eight-desktop`, full packaged `acceptance.cjs` with `axe` `[]` at 1150/390 px).
+- [x] Added `findDocker()` resolution across per-user Docker Desktop, Program Files, and `PATH` (`docker-tools.cjs`, `isolation.cjs`, `gradle.cjs`), rebuilt pinned Docker images (`abhiforge-tools:1`, `abhiforge-maven:1`), and passed `docker-tools.test.cjs` 4/4 (Docker Git, Docker OpenCode budget, missing-pin guard, isolated desktop).
+- [x] Passed full packaged `node acceptance.cjs --gateway` on `release/phase64` (FreeLLMAPI catalog connect/restart/disconnect, OpenCode, Llama/Qwen, `axe` `[]` at 1150/390 px, checkpoint recovery).
 - [x] Pruned 696+ stale `.evidence-*` dirs and 17 obsolete `release/*` directories (kept `0.5.0` baseline and `phase64`).
 - [x] Committed working tree locally and tagged `phase-64`; pushed `main` (`f8a7132`) and tag `phase-64`.
-- [ ] Re-run the 3 `docker-tools.test.cjs` live tests (Docker OpenCode & isolated desktop) once Docker Desktop is running locally (`docker.exe` absent after host restart).
-- [ ] Run `acceptance.cjs --gateway` once FreeLLMAPI Desktop is running on port `31415`.
+- [ ] Re-review new FreeLLMAPI `app.asar` routing/pin before re-enabling the pinned OpenRouter free question route (`free-route.test.cjs` live check correctly rejected the changed hash).
+- [ ] Rebuild packaged Windows installer when ready to include the `findDocker()` fix.
 - [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
 - [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
 - [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling (currently excluded).

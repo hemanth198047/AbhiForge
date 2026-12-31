@@ -124,8 +124,7 @@ async function run(project,signal,maven=false){
  signal.throwIfAborted()
  const files=await payload(project,signal,maven)
  signal.throwIfAborted()
- const docker=path.join(process.env.ProgramFiles,'Docker','Docker','resources','bin','docker.exe')
- const host=['--host','npipe:////./pipe/dockerDesktopLinuxEngine']
+ const {docker,host}=require('./docker-tools.cjs')
  const name='abhiforge-gradle-'+randomUUID()
  const args=[...host,'run','--name',name,'--rm','--pull=never','-i','--network=none','--read-only',
   '--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=128','--cpus=2','--memory=1024m',

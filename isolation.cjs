@@ -83,8 +83,7 @@ function snapshot(rows,read,language){
 async function isolated(language,files,signal){
  signal.throwIfAborted()
  if(!Object.hasOwn(images,language))throw Error('Unsupported test runtime')
- const docker=path.join(process.env.ProgramFiles,'Docker','Docker','resources','bin','docker.exe')
- const host=['--host','npipe:////./pipe/dockerDesktopLinuxEngine']
+ const {docker,host}=require('./docker-tools.cjs')
  const options={windowsHide:true,cwd:process.env.SystemRoot,env:{SystemRoot:process.env.SystemRoot,USERPROFILE:process.env.USERPROFILE},timeout:45000,maxBuffer:131072}
  const name='abhiforge-'+randomUUID()
  const args=[...host,'run','--name',name,'--rm','--pull=never','-i','--network=none','--read-only',

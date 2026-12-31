@@ -1,7 +1,19 @@
 const path=require('node:path')
 const fs=require('node:fs')
 const {execFileSync}=require('node:child_process')
-const docker=path.join(process.env.ProgramFiles,'Docker','Docker','resources','bin','docker.exe')
+function findDocker(){
+ const candidates=[
+  process.env.ProgramFiles&&path.join(process.env.ProgramFiles,'Docker','Docker','resources','bin','docker.exe'),
+  process.env.LOCALAPPDATA&&path.join(process.env.LOCALAPPDATA,'Programs','DockerDesktop','resources','bin','docker.exe'),
+  process.env.LOCALAPPDATA&&path.join(process.env.LOCALAPPDATA,'Programs','Docker','Docker','resources','bin','docker.exe'),
+  ...(process.env.PATH||'').split(path.delimiter).filter(Boolean).map(d=>path.join(d,process.platform==='win32'?'docker.exe':'docker'))
+ ]
+ for(const c of candidates){
+  try{if(c&&fs.lstatSync(c).isFile()&&!fs.lstatSync(c).isSymbolicLink())return c}catch{}
+ }
+ return process.env.ProgramFiles?path.join(process.env.ProgramFiles,'Docker','Docker','resources','bin','docker.exe'):'docker'
+}
+const docker=findDocker()
 const host=['--host','npipe:////./pipe/dockerDesktopLinuxEngine']
 const file=path.join(process.env.LOCALAPPDATA,'AbhiForge','docker-images.json')
 function pin(name){
@@ -9,7 +21,7 @@ function pin(name){
  if(!/^sha256:[a-f0-9]{64}$/.test(id))throw Error('Missing pinned Docker image')
  return id
 }
-module.exports={pin,docker,host}
+module.exports={pin,docker,host,findDocker}
 if(require.main===module){
  const pins={}
  for(const name of ['tools','maven']){
