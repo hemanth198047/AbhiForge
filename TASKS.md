@@ -47,8 +47,9 @@
 - [x] Passed full packaged `node acceptance.cjs --gateway` on `release/phase64` (FreeLLMAPI catalog connect/restart/disconnect, OpenCode, Llama/Qwen, `axe` `[]` at 1150/390 px, checkpoint recovery).
 - [x] Pruned 696+ stale `.evidence-*` dirs and 17 obsolete `release/*` directories (kept `0.5.0` baseline and `phase64`).
 - [x] Committed working tree locally and tagged `phase-64`; pushed `main` (`f8a7132`) and tag `phase-64`.
-- [ ] Re-review new FreeLLMAPI `app.asar` routing/pin before re-enabling the pinned OpenRouter free question route (`free-route.test.cjs` live check correctly rejected the changed hash).
-- [ ] Rebuild packaged Windows installer when ready to include the `findDocker()` fix.
+- [x] Reviewed FreeLLMAPI `0.16.92` `app.asar` routing (`resolveRequestedIdToTieredMembers` exact `memberId` match), updated SHA-256 pin in `free-route.cjs`, and passed live `free-route.test.cjs` 5/5 (both dev and packaged `release/phase65`).
+- [x] Rebuilt and verified `release/phase65` (`131886339` bytes, SHA-256 `4C763A4300E123CB7BEB4D4AC622784C0E2F1CC791FE2DC23488A84B84A2B904`) containing both `findDocker()` and the FreeLLMAPI `0.16.92` pin; pruned `release/phase64`.
+- [x] Committed locally and tagged `phase-65` (not pushed).
 - [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
 - [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
 - [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling (currently excluded).

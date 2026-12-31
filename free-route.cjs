@@ -3,9 +3,10 @@ const fs=process.versions.electron?require('original-fs'):require('node:fs')
 const path=require('node:path')
 const {risky}=require('./memory.cjs')
 
-// Reviewed FreeLLMAPI server resolves platform:model_id to an exact member
+// Reviewed FreeLLMAPI 0.16.92 server resolves platform:model_id via
+// resolveRequestedIdToTieredMembers (exact memberId match) to a single member
 // chain. A bare model, alias or auto route can reach other providers.
-const archive='62ae6818b0457d440fe69c2d0b91110e38420dc131fa336ab8a09dc9a412cb92'
+const archive='ffa7e39e867fd5cba04a613418e844106bdb9e70389acca19f16e2777e474efd'
 const id='liquid/lfm-3-1.7b:free'
 const model='openrouter:'+id
 const day=86400000
