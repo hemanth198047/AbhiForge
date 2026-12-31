@@ -53,6 +53,12 @@ app.whenReady().then(()=>{
  const visualMod=require('./visual-studio.cjs')
  const baselines=visualMod.baselineStore(app.getPath('userData'))
  const agentMod=require('./agent-loop.cjs')
+ const quotaMod=require('./quota-manager.cjs').quotaManager(db)
+ const mcpClientMod=require('./mcp-client.cjs')
+ const visualLoopMod=require('./visual-loop.cjs')
+ const runStore=require('./task-recovery.cjs').taskRecovery(db)
+ const execBenchMod=require('./exec-benchmarks.cjs')
+ const perfMod=require('./perf.cjs')
  db.exec('CREATE TABLE IF NOT EXISTS model_pins(name TEXT PRIMARY KEY, digest TEXT, approved_at INTEGER)')
  db.exec('CREATE TABLE IF NOT EXISTS project_policies(root TEXT PRIMARY KEY, policy TEXT)')
  let activeShell=null,activePreview=null
@@ -126,7 +132,8 @@ app.whenReady().then(()=>{
  const activeMode=state.mode||'BUILD'
  const routeInfo=routingMod.chooseModel(models,(state.routing==='Adaptive'&&rank(state.benchmarks||[],models))||state.selected||models[0]||'qwen2.5-coder:14b',state.routing||'Manual',routingMod.classifyTask('',state.file||'',activeMode))
  const model=routeInfo.model||(models[0]||'')
- return {...state,mode:activeMode,shellActive:!!activeShell,previewUrl:activePreview?.url||null,numCtx:state.numCtx||4096,numPredict:state.numPredict||1600,providers:vault.listStatus(),userPins:db.prepare('SELECT name,digest,approved_at FROM model_pins ORDER BY name').all(),modes:modesMod.modes.map(({id,label,writes})=>({id,label,writes})),templates:modesMod.templates,dataPolicy:getPolicy(state.root),dataPolicies:securityMod.policies,routeReason:routeInfo.reason,profiles:Object.keys(routingMod.profiles),profileDescriptions:routingMod.profiles,providerCatalog:routingMod.providerCatalog,recommendedModels:routingMod.recommendedLocalModels,recentProjects:listProjects().map(p=>({root:p.root,name:p.name})),tokenSavings:routingMod.estimateTokensSaved({cachedTokens:state.cachedTokens||0,excludedBytes:state.excludedBytes||0,compactedChars:state.compactedChars||0}),checkpointHistory:history.list(state),isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...(isolationEnabled()?require('./isolation.cjs').runtimes:commands).keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
+ const localModelList=await inference.listAllLocal().catch(()=>[])
+ return {...state,mode:activeMode,localModelList:localModelList.map(m=>m.name),interruptedRun:runStore.latestInterrupted(state.root),quotaTotals:quotaMod.totals(),providerGuides:providersMod.registrationGuides,shellActive:!!activeShell,previewUrl:activePreview?.url||null,numCtx:state.numCtx||4096,numPredict:state.numPredict||1600,providers:vault.listStatus(),userPins:db.prepare('SELECT name,digest,approved_at FROM model_pins ORDER BY name').all(),modes:modesMod.modes.map(({id,label,writes})=>({id,label,writes})),templates:modesMod.templates,dataPolicy:getPolicy(state.root),dataPolicies:securityMod.policies,routeReason:routeInfo.reason,profiles:Object.keys(routingMod.profiles),profileDescriptions:routingMod.profiles,providerCatalog:routingMod.providerCatalog,recommendedModels:routingMod.recommendedLocalModels,recentProjects:listProjects().map(p=>({root:p.root,name:p.name})),tokenSavings:routingMod.estimateTokensSaved({cachedTokens:state.cachedTokens||0,excludedBytes:state.excludedBytes||0,compactedChars:state.compactedChars||0}),checkpointHistory:history.list(state),isolated:isolationEnabled(),roles,budget:state.root?usage.budget(state.root):undefined,recommendation:rank(state.benchmarks||[],models),notes:state.root?index.note(state.root):'',usage:usage.summary(state.root),pending:pending(),permission:state.permission||levels[0],levels,commands:[...(isolationEnabled()?require('./isolation.cjs').runtimes:commands).keys()],audit:journal.list(state.root),folder,folders,checkpoint:history.summary(state),files,models,model:models.includes(model)?model:'',gateway:{...gateway,enabled:connected}}
  }
  async function generate({prompt,model},repairing=false){
  const instruction=prompt
@@ -212,7 +219,7 @@ app.whenReady().then(()=>{
  if(busy)throw Error('Busy')
  busy=true
  declined=false
- let attempt=1,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
+ let attempt=1,diagnostics,exportedDiagnostics,perfReport,execBenchResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,projects,securityReport,scanners,externalScan,repoMap,localMatches,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,mcpList,hardware,journey,projectTypes,quality,views,inventory,memoryView,outcome='Completed',terminal,git,logged=false,freeResult
  const record=()=>{if(!logged){journal.log(state.root,action,declined?'Declined':outcome);logged=true}}
  try{
  if(!allowed(state.permission||levels[0],action)){outcome='Blocked';throw Error('Project permission blocks this action')}
@@ -240,6 +247,114 @@ app.whenReady().then(()=>{
   else if(spec.name&&/^[a-f0-9]{64}$/i.test(String(spec.digest||''))&&await approve('Pin local model '+spec.name+'?','Digest: '+spec.digest+'\nVerify model provenance and license.')){
    db.prepare('INSERT OR REPLACE INTO model_pins VALUES(?,?,?)').run(String(spec.name),String(spec.digest).toLowerCase(),Date.now())
   }else throw Error('Provide model name and 64-char SHA-256 digest')
+ }
+ if(action==='providerTest'){
+  const spec=JSON.parse(value)
+  const entry=vault.get(spec.id)
+  const adapter=providersMod.adapters.find(a=>a.id===spec.id)
+  if(!adapter)throw Error('Unknown provider')
+  if(!adapter.local&&!await approve('Test capabilities for '+adapter.name+'?','Runs /models plus minimal streaming & tool-call probes. No project files sent.'))declined=true
+  else providerTestResult=await providersMod.testCapabilities(spec.id,{baseUrl:entry?.baseUrl,apiKey:entry?.key,model:spec.model,allowRemote:!adapter.local})
+ }
+ if(action==='providerReadiness'){
+  const models=await installed().catch(()=>[])
+  readiness=providersMod.readinessReport(vault,models,gateway.status)
+ }
+ if(action==='quotaSet'){
+  const spec=JSON.parse(value)
+  quotaResult=quotaMod.configure(spec)
+ }
+ if(action==='quotaList'){quotaResult=quotaMod.totals()}
+ if(action==='failoverAsk'){
+  const spec=JSON.parse(value)
+  if(!spec.prompt||risky(spec.prompt))throw Error('Enter a prompt without credentials')
+  if(getPolicy(state.root)==='Restricted Corporate Project')throw Error('Restricted Corporate Project blocks external failover.')
+  const candidates=[]
+  if(spec.provider&&spec.model){
+   const entry=vault.get(spec.provider)
+   const adapter=providersMod.adapters.find(a=>a.id===spec.provider)
+   if(adapter&&(adapter.local||entry?.key))candidates.push({provider:spec.provider,model:spec.model,local:adapter.local,entry})
+  }
+  const localModels=await installed().catch(()=>[])
+  if(localModels.includes('qwen2.5-coder:14b')){
+   const k=quotaMod.canonicalKey('ollama','qwen2.5-coder:14b')
+   if(!quotaMod.status(k))quotaMod.configure({provider:'ollama',model:'qwen2.5-coder:14b',costTier:'local'})
+   candidates.push({provider:'ollama',model:'qwen2.5-coder:14b',local:true})
+  }
+  controller=new AbortController()
+  failoverResult=await quotaMod.failoverExecute({
+   candidates,zeroCost:spec.zeroCost!==false,signal:controller.signal,
+   taskState:{goal:spec.prompt,file:state.file||''},
+   call:async(cand,handoff)=>{
+    const fullPrompt=handoff?handoff+'\n\n'+spec.prompt:spec.prompt
+    if(cand.provider==='ollama'){
+     const r=await inference.stream(cand.model,fullPrompt,controller.signal,()=>{},'Answer concisely.',{numCtx:state.numCtx||4096,numPredict:512})
+     return {text:r.text,input:r.input,output:r.output}
+    }
+    const r=await providersMod.complete(cand.provider,{baseUrl:cand.entry?.baseUrl,apiKey:cand.entry?.key,model:cand.model,prompt:fullPrompt,allowPaid:spec.zeroCost===false})
+    return {text:r.text}
+   }
+  })
+ }
+ if(action==='mcpDiscover'||action==='mcpCall'){
+  directory(state.root,'')
+  const spec=JSON.parse(value)
+  const server=mcpStore.list().external.find(s=>s.id===spec.id)
+  if(!server)throw Error('MCP server not found')
+  if(action==='mcpDiscover'){
+   if(await approve('Connect and list tools from '+server.name+'?',server.command+' '+server.args.join(' ')+'\nRuns under your Windows account.'))mcpTools=await mcpClientMod.discoverTools(server,state.root)
+   else declined=true
+  }else{
+   if(await approve('Execute MCP tool '+spec.tool+' on '+server.name+'?','Args:\n'+JSON.stringify(spec.args||{},null,2).slice(0,500)))mcpCallResult=await mcpClientMod.callApprovedTool(server,state.root,spec.tool,spec.args||{})
+   else declined=true
+  }
+ }
+ if(action==='visualLoop'){
+  if(!state.file?.endsWith('.html'))throw Error('Select an HTML file')
+  if(await approve('Run bounded UI remediation loop?',state.file+'\nCaptures layouts at 1100 & 390 px, runs axe checks and stages a reviewed proposal without modifying disk.')){
+   controller=new AbortController()
+   const html=read(state.root,state.file)
+   const checker=require('./quality.cjs')
+   const spec=value?JSON.parse(value):{}
+   const localModels=await inference.listAllLocal().catch(()=>[])
+   const visionModel=spec.visionModel&&localModels.some(m=>m.name===spec.visionModel)?spec.visionModel:null
+   visualLoopResult=await visualLoopMod.runVisualLoop({
+    html,maxIterations:spec.maxIterations||2,signal:controller.signal,
+    onProgress:msg=>{if(!win.isDestroyed())win.webContents.send('stream',msg)},
+    inspect:async content=>checker.preview(content,false),
+    runVision:visionModel?async img=>visualMod.visionCritique(visionModel,img,controller.signal):undefined,
+    generateFix:async(current,prompt,sig)=>{
+     const models=await installed()
+     if(!models.includes('qwen2.5-coder:14b'))return null
+     const r=await usage.run(state.root,['qwen2.5-coder:14b'],sig,m=>inference.stream(m,prompt+'\nFile '+state.file+'\n'+current,sig,()=>{},'Return only complete updated HTML without fences.',{numCtx:state.numCtx||4096,numPredict:state.numPredict||1600}))
+     return r.text.replace(/^\x60{3}\w*\r?\n/,'').replace(/\r?\n\x60{3}\s*$/,'').trim()+'\n'
+    }
+   })
+   if(visualLoopResult.proposedHtml&&visualLoopResult.proposedHtml!==html){
+    db.prepare('INSERT OR REPLACE INTO proposals VALUES(?,?,?,?)').run(state.root,state.file,html,visualLoopResult.proposedHtml)
+    state.after=visualLoopResult.proposedHtml
+    state.status='Review required'
+    save()
+   }
+   views=visualLoopResult.views
+  }
+ }
+ if(action==='dismissRun'&&value){runStore.dismiss(String(value))}
+ if(action==='execBenchmark'){
+  directory(state.root,'')
+  controller=new AbortController()
+  const models=await installed()
+  if(!models.includes('qwen2.5-coder:14b'))throw Error('Local Qwen required for executable benchmark')
+  execBenchResult=await execBenchMod.runExecutableSuite({
+   signal:controller.signal,
+   onProgress:msg=>{if(!win.isDestroyed())win.webContents.send('stream',msg)},
+   callModel:async(prompt,sig)=>usage.run(state.root,['qwen2.5-coder:14b'],sig,m=>inference.stream(m,prompt,sig,()=>{},'Return only complete CommonJS code with no markdown fences.',{numCtx:state.numCtx||4096,numPredict:1200}))
+  })
+  state.execBenchmark=execBenchResult
+  save()
+ }
+ if(action==='perfCheck'){
+  perfReport=perfMod.measure({db,vectors,root:state.root,indexStats:state.root?index.snapshot(state.root):null})
  }
  if(action==='providerSave'){
   const spec=JSON.parse(value)
@@ -291,13 +406,18 @@ app.whenReady().then(()=>{
    encryptionCount=cryptoMod.encryptTable(db,cipher,'notes','root','text')+cryptoMod.encryptTable(db,cipher,'project_meta','root','data')
   }
  }
- if(action==='agentLoop'){
+ if(action==='agentLoop'||action==='resumeRun'){
   directory(state.root,'')
   controller=new AbortController()
-  const spec=JSON.parse(value)
+  const prior=action==='resumeRun'?runStore.get(String(value)):null
+  const spec=prior?{goal:prior.goal,maxSteps:Math.max(1,prior.maxSteps-prior.step)}:JSON.parse(value)
+  const runRecord=prior||runStore.create(state.root,spec.goal,spec.maxSteps||5)
   agentResult=await agentMod.runLoop({
    goal:spec.goal,maxSteps:spec.maxSteps||5,signal:controller.signal,
-   onStep:s=>{if(!win.isDestroyed())win.webContents.send('stream','Agent step '+s.step+': '+s.tool+' ('+s.summary+')')},
+   onStep:s=>{
+    runStore.checkpoint(runRecord.id,{status:'running',step:(prior?.step||0)+s.step,history:[...(prior?.history||[]),s],proposals:prior?.proposals||[]})
+    if(!win.isDestroyed())win.webContents.send('stream','Agent step '+s.step+': '+s.tool+' ('+s.summary+')')
+   },
    callModel:async(prompt,sig)=>{
     const models=await installed()
     if(!models.includes('qwen2.5-coder:14b'))throw Error('Local Qwen required for autonomous loop')
@@ -315,6 +435,7 @@ app.whenReady().then(()=>{
     runTests:async()=>execute(state.root,'node --test',controller.signal)
    }
   })
+  runStore.checkpoint(runRecord.id,{status:agentResult.status,step:(prior?.step||0)+agentResult.steps,history:agentResult.history,proposals:agentResult.proposals})
   save()
  }
  if(action==='dagRun'){
@@ -326,11 +447,14 @@ app.whenReady().then(()=>{
    tasks:selected,signal:controller.signal,
    onProgress:p=>{if(!win.isDestroyed())win.webContents.send('stream','DAG '+p.id.slice(0,6)+': '+p.status)},
    runTask:async(task,sig)=>{
-    const res=await workers.propose(state.root,{role:task.role,task:task.task,files:task.files},read,sig,msg=>{if(!win.isDestroyed())win.webContents.send('stream',msg)})
+    const upstreamNote=task.upstream?.length?'\nUpstream handoff:\n'+task.upstream.map(u=>'- '+u.summary.slice(0,160)).join('\n'):''
+    const res=await workers.propose(state.root,{role:task.role,task:(task.task+upstreamNote).slice(0,700),files:task.files},read,sig,msg=>{if(!win.isDestroyed())win.webContents.send('stream',msg)})
     for(const c of res.changes)db.prepare('INSERT OR REPLACE INTO proposals VALUES(?,?,?,?)').run(state.root,c.file,c.before,c.after)
+    state.tasks=(state.tasks||[]).map(t=>t.id===task.id?{...t,status:'Active',lastSummary:res.plan.slice(0,260)}:t)
     return {summary:res.plan,changed:res.changes.length}
    }
   })
+  for(const f of dagResult.failed)state.tasks=(state.tasks||[]).map(t=>t.id===f.id?{...t,lastError:String(f.error).slice(0,200)}:t)
   save()
  }
  if(action==='visualSave'||action==='visualCompare'){
@@ -771,7 +895,7 @@ app.whenReady().then(()=>{
   }
  }
  record()
- return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
+ return {...await view(),terminal,git,inventory,hardware,memoryView,embedResults,astResults,agentResult,dagResult,providerProbeResult,providerTestResult,readiness,quotaResult,failoverResult,mcpTools,mcpCallResult,visualLoopResult,execBenchResult,perfReport,providerAnswer,visualResult,encryptionCount,journey,projectTypes,quality,views,diagnostics,exportedDiagnostics,projects,securityReport,scanners,externalScan,freeResult}
  }catch(err){
   if(outcome!=='Blocked')outcome=controller?.signal.aborted?'Cancelled':'Failed'
   record()

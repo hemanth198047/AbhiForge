@@ -49,7 +49,10 @@
 - [x] Committed working tree locally and tagged `phase-64`; pushed `main` (`f8a7132`) and tag `phase-64`.
 - [x] Reviewed FreeLLMAPI `0.16.92` `app.asar` routing (`resolveRequestedIdToTieredMembers` exact `memberId` match), updated SHA-256 pin in `free-route.cjs`, and passed live `free-route.test.cjs` 5/5 (both dev and packaged `release/phase65`).
 - [x] Rebuilt and verified `release/phase65` (`131886339` bytes, SHA-256 `4C763A4300E123CB7BEB4D4AC622784C0E2F1CC791FE2DC23488A84B84A2B904`) containing both `findDocker()` and the FreeLLMAPI `0.16.92` pin; pruned `release/phase64`.
-- [x] Committed locally and tagged `phase-65` (not pushed).
+- [x] Committed locally and tagged `phase-65` (pushed, CI run `52933539467` passed).
+- [x] Completed Phases 66–73 implementation & tests (`providers.cjs` onboarding/capability probes/readiness, `quota-manager.cjs` ZERO_COST failover & handoff, `mcp-client.cjs` real stdio discovery/execution, `planning.cjs` task `dependsOn` UI & handoffs, `visual-loop.cjs` vision critique & bounded UI remediation, `task-recovery.cjs` persistent agent run resume/dismiss, `exec-benchmarks.cjs` executable coding benchmarks, `perf.cjs` + `scripts/perf-report.mjs`, `update-manifest.cjs` signed HTTPS validator).
+- [x] Packaged and verified `release/phase66` (`131895996` bytes, SHA-256 `92547DA7F4ACD5625FCC623D01413B4AF6DC1AC9A65FEC09C10B6E8C84B22D4E`, `release.test.cjs` 2/2, packaged `acceptance.cjs --controls` passed); pruned `release/phase65`.
+- [x] Committed locally and tagged `phase-66` (not pushed).
 - [ ] Windows Sandbox installer lifecycle (blocked: Sandbox/Hyper-V unavailable on this host).
 - [ ] Code signing, signed auto-update feed, and positive signed upgrade test (blocked: no valid cert in store).
 - [ ] Legal review of OpenCode 1.19.6 embedded component notices before any future bundling (currently excluded).

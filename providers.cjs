@@ -198,4 +198,64 @@ async function complete(adapterId, { baseUrl, apiKey, model, prompt, system, max
  }
 }
 
-module.exports = { adapters, isLoopback, validBaseUrl, credentialVault, probe, complete, checkBreaker, recordFailure, recordSuccess }
+const registrationGuides = {
+ 'openai-compatible': { signupUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-...', note: 'Paid unless pointing at a verified free or local OpenAI-compatible server.' },
+ openrouter: { signupUrl: 'https://openrouter.ai/keys', keyHint: 'sk-or-...', note: 'Only :free models with zero prompt/completion pricing qualify for zero-cost mode.' },
+ groq: { signupUrl: 'https://console.groq.com/keys', keyHint: 'gsk_...', note: 'Check current developer rate limits and terms before enabling.' },
+ cerebras: { signupUrl: 'https://cloud.cerebras.ai', keyHint: 'csk-...', note: 'Verify free tier limits and retention policy before use.' },
+ nvidia: { signupUrl: 'https://build.nvidia.com', keyHint: 'nvapi-...', note: 'Verify developer credits vs free allowance.' },
+ mistral: { signupUrl: 'https://console.mistral.ai/api-keys', keyHint: 'API key', note: 'Check workspace tier before sending requests.' },
+ gemini: { signupUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza...', note: 'Check free-tier data retention and RPM/RPD limits.' },
+ anthropic: { signupUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-...', note: 'Paid API — explicit authorization required.' },
+ lmstudio: { signupUrl: 'https://lmstudio.ai', keyHint: 'None required', note: 'Start local server on http://127.0.0.1:1234/v1.' },
+ llamacpp: { signupUrl: 'https://github.com/ggml-org/llama.cpp', keyHint: 'None required', note: 'Start local llama-server on http://127.0.0.1:8080/v1.' }
+}
+
+async function testCapabilities(adapterId, { baseUrl, apiKey, model, allowRemote = false, signal } = {}) {
+ const basic = await probe(adapterId, { baseUrl, apiKey, allowRemote, signal })
+ if (!basic.ok) return { ...basic, streaming: false, toolCalling: false }
+ const chosen = model || basic.models[0]
+ if (!chosen) return { ...basic, streaming: false, toolCalling: false }
+ const spec = adapterMap.get(adapterId)
+ const base = (baseUrl || spec.defaultBase).replace(/\/+$/, '')
+ let streaming = false, toolCalling = false
+ if (adapterId !== 'anthropic' && adapterId !== 'gemini') {
+  const headers = { 'content-type': 'application/json', ...(apiKey ? { Authorization: 'Bearer ' + apiKey } : {}) }
+  try {
+   const sRes = await fetchWithRetry(base + '/chat/completions', {
+    method: 'POST', headers,
+    body: JSON.stringify({ model: chosen, max_tokens: 8, stream: true, messages: [{ role: 'user', content: 'Say OK' }] })
+   }, signal, 0)
+   streaming = sRes.ok && /event-stream|text\/plain/.test(sRes.headers.get('content-type') || '')
+   await sRes.body?.cancel()
+  } catch {}
+  try {
+   const tRes = await fetchWithRetry(base + '/chat/completions', {
+    method: 'POST', headers,
+    body: JSON.stringify({
+     model: chosen, max_tokens: 32,
+     tools: [{ type: 'function', function: { name: 'ping', description: 'Return pong', parameters: { type: 'object', properties: {} } } }],
+     messages: [{ role: 'user', content: 'Call ping tool' }]
+    })
+   }, signal, 0)
+   if (tRes.ok) {
+    const data = await tRes.json()
+    toolCalling = Array.isArray(data?.choices?.[0]?.message?.tool_calls) && data.choices[0].message.tool_calls.length > 0
+   }
+  } catch {}
+ }
+ return { ...basic, testedModel: chosen, streaming, toolCalling }
+}
+
+function readinessReport(vault, ollamaModels = [], gatewayStatus = 'Disconnected') {
+ const configured = vault.listStatus()
+ return {
+  at: Date.now(),
+  localOllama: { ready: ollamaModels.length > 0, verifiedModels: ollamaModels },
+  freeLlmApi: { status: gatewayStatus },
+  providersConfigured: configured.filter(p => p.configured).map(p => ({ id: p.id, name: p.name, local: p.local, guide: registrationGuides[p.id] || null })),
+  totalAdapters: configured.length
+ }
+}
+
+module.exports = { adapters, registrationGuides, isLoopback, validBaseUrl, credentialVault, probe, testCapabilities, complete, readinessReport, checkBreaker, recordFailure, recordSuccess }

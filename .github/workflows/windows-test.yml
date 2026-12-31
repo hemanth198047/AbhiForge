@@ -42,7 +42,7 @@ jobs:
       - name: Run offline unit tests
         shell: pwsh
         run: |
-          node --test workstation.test.cjs deep.test.cjs controls.test.cjs inference.test.cjs memory.test.cjs ranges.test.cjs free-route.test.cjs opencode-budget.test.cjs skills.test.cjs checkpoints.test.cjs scripts/check-project.test.mjs scripts/browser-check.test.mjs
+          node --test phases.test.cjs workstation.test.cjs deep.test.cjs controls.test.cjs inference.test.cjs memory.test.cjs ranges.test.cjs free-route.test.cjs opencode-budget.test.cjs skills.test.cjs checkpoints.test.cjs scripts/check-project.test.mjs scripts/browser-check.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test --test-name-pattern="static findings|only current eligible|task and repair|repair stops|multi-language|pair rejects|one failed task|stale sources|eight jobs|unchanged retry|temporary retry|cancellation interrupts|combined retry" quality.test.cjs team.test.cjs planning.test.cjs scheduler.test.cjs
 

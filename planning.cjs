@@ -1,15 +1,27 @@
 const {randomUUID}=require('node:crypto')
 const {risky}=require('./memory.cjs')
 function update(tasks,request,roles){
- const {id,status,task,role,files}=JSON.parse(request)
+ const {id,status,task,role,files,dependsOn,lastSummary,lastError}=JSON.parse(request)
  if(id){
-  if(!tasks.some(t=>t.id===id)||!['Planned','Active','Done','Remove'].includes(status))throw Error('Invalid task update')
-  return status==='Remove'?tasks.filter(t=>t.id!==id):tasks.map(t=>t.id===id?{...t,status}:t)
+  if(!tasks.some(t=>t.id===id))throw Error('Invalid task update')
+  if(status==='Remove')return tasks.filter(t=>t.id!==id).map(t=>t.dependsOn?{...t,dependsOn:t.dependsOn.filter(d=>d!==id)}:t)
+  if(status&&!['Planned','Active','Done'].includes(status))throw Error('Invalid task update')
+  if(dependsOn!==undefined){
+   if(!Array.isArray(dependsOn)||dependsOn.includes(id)||dependsOn.some(d=>!tasks.some(t=>t.id===d)))throw Error('Invalid task dependencies')
+  }
+  return tasks.map(t=>t.id===id?{
+   ...t,
+   ...(status?{status}:{}),
+   ...(dependsOn!==undefined?{dependsOn:[...new Set(dependsOn)]}:{}),
+   ...(lastSummary!==undefined?{lastSummary:String(lastSummary).slice(0,300)}:{}),
+   ...(lastError!==undefined?{lastError:String(lastError).slice(0,200)}:{})
+  }:t)
  }
  if(tasks.length>=100||typeof task!=='string'||!task.trim()||task.length>700||!roles.includes(role)||
    !Array.isArray(files)||files.length>8||files.some(f=>typeof f!=='string'||f.length>300||f.includes('..'))||
    risky(task+'\n'+files.join('\n')))throw Error('Check task details, credentials and 100 task limit')
- return [...tasks,{id:randomUUID(),task,role,files,status:'Planned'}]
+ const cleanDeps=Array.isArray(dependsOn)?[...new Set(dependsOn.filter(d=>tasks.some(t=>t.id===d)))]:[]
+ return [...tasks,{id:randomUUID(),task,role,files,dependsOn:cleanDeps,status:'Planned'}]
 }
 function repair(result){
  if(result.ok)return null

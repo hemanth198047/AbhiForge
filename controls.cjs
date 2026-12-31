@@ -1,7 +1,7 @@
 const path=require('node:path')
 const {execFile}=require('node:child_process')
 const levels=['Read only','Workspace edit','Approved commands','Restricted autonomous']
-const actions=['agentLoop','dagRun','providerSave','providerRemove','providerProbe','providerAsk','pullModel','pinModel','modelLimits','embedSync','embedSearch','astSymbols','findDef','findRefs','encryptDb','visualSave','visualCompare','previewServer','previewStop','visionCritique','shellStart','shellStop','freeCheck','freeAsk','diagnostics','exportDiagnostics','projects','backup','recover','benchmark','extendedBenchmark','team','projectTypes','quality','preview','journey','interactive','related','localRank','repoMap','compact','securityScan','externalScan','dataPolicy','skill','mcp','mcpRegistry','plan','repair','index','notes','memoryMeta','resources','isolation','budget','route','load','unload','git','stage','unstage','branch','stash','stashPop','push','commit','open','openRecent','read','fileCreate','fileDelete','fileRename','folder','select','mode','generate','discard','review','apply','restore','batchRollback','test','permission','manual','propose','terminal','connect','disconnect','refresh']
+const actions=['providerTest','providerReadiness','quotaSet','quotaList','failoverAsk','mcpDiscover','mcpCall','visualLoop','resumeRun','dismissRun','execBenchmark','perfCheck','agentLoop','dagRun','providerSave','providerRemove','providerProbe','providerAsk','pullModel','pinModel','modelLimits','embedSync','embedSearch','astSymbols','findDef','findRefs','encryptDb','visualSave','visualCompare','previewServer','previewStop','visionCritique','shellStart','shellStop','freeCheck','freeAsk','diagnostics','exportDiagnostics','projects','backup','recover','benchmark','extendedBenchmark','team','projectTypes','quality','preview','journey','interactive','related','localRank','repoMap','compact','securityScan','externalScan','dataPolicy','skill','mcp','mcpRegistry','plan','repair','index','notes','memoryMeta','resources','isolation','budget','route','load','unload','git','stage','unstage','branch','stash','stashPop','push','commit','open','openRecent','read','fileCreate','fileDelete','fileRename','folder','select','mode','generate','discard','review','apply','restore','batchRollback','test','permission','manual','propose','terminal','connect','disconnect','refresh']
 const {findGit}=require('./git-bin.cjs')
 const gitExe=findGit()
 const commands=new Map([
@@ -46,8 +46,8 @@ function allowed(permission,action){
  const level=levels.indexOf(permission)
  if(!actions.includes(action))return false
  if(['apply','restore','batchRollback','manual','fileCreate','fileDelete','fileRename'].includes(action))return level>=1
- if(['journey','interactive','isolation','load','unload','pullModel','pinModel','benchmark','extendedBenchmark','git','stage','unstage','branch','stash','stashPop','push','commit','externalScan','previewServer','shellStart','terminal','test'].includes(action))return level>=2
- if(['propose','team','repair','agentLoop','dagRun'].includes(action))return level===3
+ if(['journey','interactive','isolation','load','unload','pullModel','pinModel','benchmark','extendedBenchmark','execBenchmark','git','stage','unstage','branch','stash','stashPop','push','commit','externalScan','mcpDiscover','mcpCall','previewServer','shellStart','terminal','test'].includes(action))return level>=2
+ if(['propose','team','repair','agentLoop','resumeRun','dagRun','visualLoop'].includes(action))return level===3
  return true
 }
 function audit(db){

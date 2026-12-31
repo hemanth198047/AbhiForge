@@ -18,6 +18,11 @@ export type Resources={
  userPins?:{name:string,digest:string,approved_at:number}[]
  providers?:{id:string,name:string,defaultBase:string,baseUrl:string,local:boolean,requiresKey:boolean,configured:boolean,savedAt:number|null}[]
  providerProbeResult?:{ok:boolean,provider:string,status:number,models:string[],error?:string}
+ providerTestResult?:{ok:boolean,provider:string,status:number,models:string[],testedModel?:string,streaming?:boolean,toolCalling?:boolean}
+ providerGuides?:Record<string,{signupUrl:string,keyHint:string,note:string}>
+ readiness?:{at:number,localOllama:{ready:boolean,verifiedModels:string[]},freeLlmApi:{status:string},providersConfigured:{id:string,name:string,local:boolean}[],totalAdapters:number}
+ quotaTotals?:{requests:number,tokens:number,spendUsd:number,routes:{canonicalKey:string,provider:string,model:string,costTier:string,enabled:boolean,minute:{used:number,limit:number,remaining:number|null},daily:{used:number,limit:number,remaining:number|null,resetAt:number|null},spendUsd:number}[]}
+ failoverResult?:{text:string,canonicalKey:string,handoffUsed:boolean}
  providerAnswer?:{provider:string,model:string,text:string}
  gateway?:{enabled:boolean,status:string,total?:number,available?:number,verifiedAt?:number,entries?:{name:string,available:boolean,context:number}[]}
 }
@@ -39,6 +44,11 @@ export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v
  const [provId,setProvId]=useState('openai-compatible')
  const [provKey,setProvKey]=useState('')
  const [provBase,setProvBase]=useState('')
+ const [provModel,setProvModel]=useState('')
+ const [provPrompt,setProvPrompt]=useState('')
+ const [qTier,setQTier]=useState('verified-free')
+ const [qRpm,setQRpm]=useState('10')
+ const [qRpd,setQRpd]=useState('50')
  const entries=s.gateway?.entries?.filter(m=>m.name.toLowerCase().includes(filter.toLowerCase()))||[]
  return <article>
  <header><h2>Free AI Resource Hub</h2><button disabled={busy} onClick={()=>run('resources')}>Scan Ollama</button></header>
@@ -77,8 +87,24 @@ export function Hub({s,busy,run,level}:{s:Resources,busy:boolean,run:(a:string,v
  <label>Custom base URL (optional)<input value={provBase} onChange={e=>setProvBase(e.target.value)} placeholder="http://127.0.0.1:1234/v1"/></label>
  <button disabled={busy||!provKey.trim()} onClick={()=>{run('providerSave',JSON.stringify({id:provId,key:provKey,baseUrl:provBase}));setProvKey('')}}>Save key</button>{' '}
  <button disabled={busy} onClick={()=>run('providerProbe',provId)}>Test endpoint</button>{' '}
+ <button disabled={busy} onClick={()=>run('providerTest',JSON.stringify({id:provId,model:provModel||undefined}))}>Probe streaming &amp; tools</button>{' '}
+ <button disabled={busy} onClick={()=>run('providerReadiness')}>Readiness report</button>{' '}
  <button disabled={busy} onClick={()=>run('providerRemove',provId)}>Remove key</button>
- {s.providerProbeResult&&<p>{s.providerProbeResult.provider}: {s.providerProbeResult.ok?'OK ('+s.providerProbeResult.models.length+' models)':'Failed (HTTP '+s.providerProbeResult.status+')'}</p>}</details>
+ {s.providerGuides?.[provId]&&<p>Setup guide: {s.providerGuides[provId].signupUrl} · Key hint: {s.providerGuides[provId].keyHint} · {s.providerGuides[provId].note}</p>}
+ {s.providerProbeResult&&<p>{s.providerProbeResult.provider}: {s.providerProbeResult.ok?'OK ('+s.providerProbeResult.models.length+' models)':'Failed (HTTP '+s.providerProbeResult.status+')'}</p>}
+ {s.providerTestResult&&<p>{s.providerTestResult.provider} capabilities · streaming: {s.providerTestResult.streaming?'yes':'no'} · tools: {s.providerTestResult.toolCalling?'yes':'no'}</p>}
+ {s.readiness&&<p>Readiness · Ollama {s.readiness.localOllama.ready?s.readiness.localOllama.verifiedModels.join(', '):'not ready'} · FreeLLMAPI {s.readiness.freeLlmApi.status} · Configured {s.readiness.providersConfigured.length}/{s.readiness.totalAdapters}</p>}
+ <label>Model id (for failover / capability test)<input value={provModel} onChange={e=>setProvModel(e.target.value)} placeholder="model-id"/></label>
+ <label>Failover prompt (falls back to local Qwen)<textarea maxLength={1500} value={provPrompt} onChange={e=>setProvPrompt(e.target.value)} placeholder="Standalone question without secrets"/></label>
+ <button disabled={busy||!provPrompt.trim()} onClick={()=>run('failoverAsk',JSON.stringify({provider:provId,model:provModel,prompt:provPrompt,zeroCost:true}))}>Run with ZERO_COST failover</button>
+ {s.failoverResult&&<div role="status"><b>Served by {s.failoverResult.canonicalKey}{s.failoverResult.handoffUsed?' (handoff used)':''}</b><pre style={{whiteSpace:'pre-wrap'}}>{s.failoverResult.text}</pre></div>}</details>
+ <details><summary>Free token control center</summary>
+ {s.quotaTotals&&<p>24h total: {s.quotaTotals.requests} requests · {s.quotaTotals.tokens} tokens · ${s.quotaTotals.spendUsd.toFixed(4)} tracked spend</p>}
+ {s.quotaTotals?.routes.map(r=><div className="event" key={r.canonicalKey}><b>{r.canonicalKey}</b><div>{r.costTier} · {r.enabled?'enabled':'disabled'}</div><div>{r.daily.used}/{r.daily.limit||'∞'} daily{r.daily.resetAt?' · resets '+new Date(r.daily.resetAt).toLocaleTimeString():''}</div></div>)}
+ <label>Quota cost tier<select value={qTier} onChange={e=>setQTier(e.target.value)}>{['local','verified-free','trial','credit','paid','unknown'].map(t=><option key={t}>{t}</option>)}</select></label>
+ <label>RPM limit<input type="number" min="0" value={qRpm} onChange={e=>setQRpm(e.target.value)}/></label>
+ <label>RPD limit<input type="number" min="0" value={qRpd} onChange={e=>setQRpd(e.target.value)}/></label>
+ <button disabled={busy||!provModel.trim()} onClick={()=>run('quotaSet',JSON.stringify({provider:provId,model:provModel.trim(),costTier:qTier,rpmLimit:Number(qRpm),rpdLimit:Number(qRpd)}))}>Register quota rule</button></details>
  {s.providerCatalog&&<details><summary>Provider discovery catalog ({s.providerCatalog.length})</summary><p>Unknown or unverified providers remain blocked in zero-cost mode.</p>{s.providerCatalog.map(p=><div className="event" key={p.id}><b>{p.name}</b><div>{p.status} · {p.cost} · Confidence {p.confidence}</div><div>{p.auth} · {p.retention}</div></div>)}</details>}
  <h2>FreeLLMAPI · {s.gateway?.status}</h2>
  <p>Only OpenRouter liquid/lfm-3-1.7b:free is eligible for questions. Catalog availability alone does not qualify a model.</p>
