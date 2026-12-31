@@ -1,0 +1,28 @@
+
+name: Windows Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Windows information
+        shell: pwsh
+        run: |
+          Write-Host "Windows computer is ready!"
+          Get-ComputerInfo | Select-Object WindowsProductName, OsVersion
+
+      - name: Test PowerShell
+        shell: pwsh
+        run: |
+          Write-Host "PowerShell works successfully!"
+          Write-Host "Windows testing completed!"
